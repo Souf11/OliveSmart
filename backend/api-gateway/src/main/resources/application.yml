@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: lb://data-service
+          predicates:
+            - Path=/api/auth/**
+        - id: parcelles-service
+          uri: lb://data-service
+          predicates:
+            - Path=/api/parcelles/**
+        - id: data-service
+          uri: lb://data-service
+          predicates:
+            - Path=/api/data/**
+        - id: prediction-service
+          uri: lb://prediction-service
+          predicates:
+            - Path=/api/predict/**
+        - id: analytics-service
+          uri: lb://analytics-service
+          predicates:
+            - Path=/api/analytics/**
+        - id: analytics-graphql
+          uri: lb://analytics-service
+          predicates:
+            - Path=/api/graphql/**
+        - id: jersey-service
+          uri: lb://jersey-service
+          predicates:
+            - Path=/api/catalog/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+              - "http://localhost:80"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}

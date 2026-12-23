@@ -1,0 +1,56 @@
+type Model {
+    name: String!
+    family: String
+    selected: Boolean
+    mae: Float
+    rmse: Float
+    r2: Float
+    wape: Float
+    bias: Float
+}
+
+type PredictionStats {
+    count: Int
+    avgMmPerDayNet: Float
+    maxMmPerDayNet: Float
+    minMmPerDayNet: Float
+}
+
+type ParcelleStats {
+    parcelleId: Int
+    parcelleName: String
+    areaHectares: Float
+    predictionCount: Int
+    avgMmPerDayNet: Float
+    avgWaterVolumeM3PerDay: Float
+    latestMmPerDayNet: Float
+    latestWaterVolumeM3PerDay: Float
+}
+
+type IrrigationStats {
+    totalParcelles: Int
+    totalAreaHectares: Float
+    totalPredictions: Int
+    avgMmPerDayNet: Float
+    maxMmPerDayNet: Float
+    minMmPerDayNet: Float
+    totalDailyWaterM3: Float
+    avgDailyWaterM3: Float
+    byParcelle: [ParcelleStats]
+}
+
+type Overview {
+    selectedModel: String
+    weatherRecords: Int
+    predictions: Int
+    models: [Model]
+}
+
+type Query {
+    models: [Model]
+    selectedModel: Model
+    modelComparison: [Model]
+    predictionStats: PredictionStats
+    irrigationStats(farmerId: Int): IrrigationStats
+    overview: Overview
+}

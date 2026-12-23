@@ -1,0 +1,31 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: jersey-service
+  # Jersey est enregistre comme servlet a la racine : il prend le relais du
+  # DispatcherServlet Spring MVC (ce service utilise JAX-RS, pas @RestController).
+  jersey:
+    application-path: /
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+    # Jersey 3 (via spring-boot-starter-jersey) est sur le classpath et ferait
+    # choisir a tort le transport Jersey a Eureka, alors que eureka-client-jersey3
+    # n'est pas present -> "No qualifying bean of type TransportClientFactories".
+    # On force donc le transport RestTemplate par defaut.
+    jersey:
+      enabled: false
+
+olivesmart:
+  ml-model:
+    url: ${ML_MODEL_URL:http://localhost:8000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

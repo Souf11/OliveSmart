@@ -1,0 +1,25 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: analytics-service
+  graphql:
+    # Chemin expose derriere la gateway : /api/graphql
+    path: /api/graphql
+    graphiql:
+      enabled: true
+      path: /graphiql
+    schema:
+      printer:
+        enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+
+# URL du service Python ml-model-service (FastAPI) pour /models, /metrics, /health
+olivesmart:
+  ml-model:
+    url: ${ML_MODEL_URL:http://localhost:8000}

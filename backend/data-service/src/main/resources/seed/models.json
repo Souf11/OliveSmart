@@ -1,0 +1,11 @@
+[
+  { "name": "FAO-56", "family": "baseline", "selected": false, "mae": 0.0, "rmse": 0.0, "r2": 1.0, "wape": 0.0, "bias": 0.0 },
+  { "name": "random_forest", "family": "tabular", "selected": false, "mae": 0.4265906535860172, "rmse": 0.763331485486853, "r2": 0.8815827498917299, "wape": 14.81641895220556, "bias": -0.05272591157901359 },
+  { "name": "xgboost", "family": "tabular", "selected": false, "mae": 0.41443662070631077, "rmse": 0.7983301414477866, "r2": 0.8704749787127821, "wape": 14.394283020274504, "bias": -0.05038340211317888 },
+  { "name": "catboost", "family": "tabular", "selected": false, "mae": 0.401204473768875, "rmse": 0.7372804098480604, "r2": 0.8895275443087087, "wape": 13.93470184798644, "bias": -0.008985084594804297 },
+  { "name": "lstm", "family": "neural", "selected": false, "mae": 0.17041014555029876, "rmse": 0.3796087055075324, "r2": 0.9707139401206601, "wape": 5.918714085634422, "bias": -0.03304917444737935 },
+  { "name": "tcn", "family": "neural", "selected": false, "mae": 0.30319863014313997, "rmse": 0.5453441478077996, "r2": 0.9395592377160924, "wape": 10.530746260313359, "bias": -0.0769893732056647 },
+  { "name": "hybrid_random_forest", "family": "hybrid", "selected": false, "mae": 0.03880176509962803, "rmse": 0.1075599161054895, "r2": 0.9976488002402808, "wape": 1.3476694882280966, "bias": -0.005804434540968224 },
+  { "name": "hybrid_xgboost", "family": "hybrid", "selected": true, "mae": 0.030290654964923256, "rmse": 0.0845339650778834, "r2": 0.9985477175163398, "wape": 1.0520601671046996, "bias": -0.003949387939897598 },
+  { "name": "hybrid_catboost", "family": "hybrid", "selected": false, "mae": 0.04595507239762545, "rmse": 0.07723930398290793, "r2": 0.99878754585576, "wape": 1.5961193708733297, "bias": 0.008223330827091051 }
+]

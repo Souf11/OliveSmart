@@ -1,0 +1,51 @@
+# Configuration Prometheus pour la plateforme OliveSmart
+# Un job par service Spring Boot exposant Actuator/Prometheus (/actuator/prometheus).
+# Les cibles utilisent les noms de services Docker (reseau olivesmart-platform_default).
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+
+  # Auto-surveillance de Prometheus
+  - job_name: 'prometheus'
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ---------------------------------------------------------------- api-gateway
+  - job_name: 'api-gateway'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['api-gateway:8080']
+
+  # ---------------------------------------------------------------- data-service
+  - job_name: 'data-service'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['data-service:8081']
+
+  # ----------------------------------------------------------- prediction-service
+  - job_name: 'prediction-service'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['prediction-service:8082']
+
+  # ------------------------------------------------------------ analytics-service
+  - job_name: 'analytics-service'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['analytics-service:8083']
+
+  # --------------------------------------------------------------- eureka-server
+  - job_name: 'eureka-server'
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['eureka-server:8761']

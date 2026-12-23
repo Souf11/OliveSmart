@@ -1,0 +1,92 @@
+@use '@angular/material' as mat;
+@import 'leaflet/dist/leaflet.css';
+
+@include mat.core();
+
+// Thème Material OliveSmart (thèmes prédéfinis M2)
+$olivesmart-primary: mat.define-palette(mat.$indigo-palette);
+$olivesmart-accent: mat.define-palette(mat.$light-green-palette, A200, A100, A400);
+$olivesmart-warn: mat.define-palette(mat.$red-palette);
+
+$olivesmart-theme: mat.define-light-theme((
+  color: (
+    primary: $olivesmart-primary,
+    accent: $olivesmart-accent,
+    warn: $olivesmart-warn,
+  ),
+  typography: mat.define-typography-config(),
+  density: 0,
+));
+
+@include mat.all-component-themes($olivesmart-theme);
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+
+body {
+  background-color: #f5f6fa;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.page-container {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 500;
+  color: #3f51b5;
+}
+
+.stat-label {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9rem;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+mat-card {
+  margin-bottom: 16px;
+}
+
+.error-message {
+  color: #c62828;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  padding: 32px;
+}
+
+.chart-container {
+  position: relative;
+  height: 360px;
+}

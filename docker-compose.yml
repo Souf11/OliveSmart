@@ -1,0 +1,145 @@
+# Plateforme OliveSmart - orchestration locale complète
+# Lancement : docker compose up --build
+# Eureka  : http://localhost:8761
+# Gateway : http://localhost:8080
+# Angular : http://localhost:4200
+
+services:
+
+  # ---------------------------------------------------------------- MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: olivesmart-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-olivesmart}
+      MYSQL_USER: ${MYSQL_USER:-olive}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-olive123}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+    ports:
+      # Port hôte 3307 pour éviter le conflit avec un MySQL déjà installé sur 3306.
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # -------------------------------------------------- Python DL model service
+  ml-model-service:
+    build:
+      context: ./ml-model-service
+    container_name: olivesmart-ml
+    environment:
+      OLIVESMART_ROOT: /opt/OliveSmart
+      OLIVESMART_MODE: FULL
+    ports:
+      - "8000:8000"
+    volumes:
+      # Montez ici le projet OliveSmart (modèles + données + run.json).
+      # Surchargez OLIVESMART_HOST_PATH (voir .env.example) si le chemin diffère.
+      - ${OLIVESMART_HOST_PATH:-C:/Users/Soufiane/Downloads/OliveSmart_Complete_Local_Project/OliveSmart}:/opt/OliveSmart
+
+  # ------------------------------------------------------------- Eureka
+  eureka-server:
+    build:
+      context: ./backend
+      dockerfile: eureka-server/Dockerfile
+    container_name: olivesmart-eureka
+    ports:
+      - "8761:8761"
+
+  # ------------------------------------------------------------- Gateway
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: api-gateway/Dockerfile
+    container_name: olivesmart-gateway
+    environment:
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+
+  # ------------------------------------------------------------- Data service
+  data-service:
+    build:
+      context: ./backend
+      dockerfile: data-service/Dockerfile
+    container_name: olivesmart-data
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/olivesmart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-olive}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-olive123}
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+      OLIVESMART_DATA_CSV: /opt/OliveSmart/data/processed/daily.csv
+    ports:
+      - "8081:8081"
+    volumes:
+      - ${OLIVESMART_HOST_PATH:-C:/Users/Soufiane/Downloads/OliveSmart_Complete_Local_Project/OliveSmart}:/opt/OliveSmart:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+  # ------------------------------------------------------- Prediction service
+  prediction-service:
+    build:
+      context: ./backend
+      dockerfile: prediction-service/Dockerfile
+    container_name: olivesmart-prediction
+    environment:
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+      ML_MODEL_URL: http://ml-model-service:8000
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+      - data-service
+      - ml-model-service
+
+  # -------------------------------------------------------- Analytics service
+  analytics-service:
+    build:
+      context: ./backend
+      dockerfile: analytics-service/Dockerfile
+    container_name: olivesmart-analytics
+    environment:
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+      ML_MODEL_URL: http://ml-model-service:8000
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+      - data-service
+
+  # ----------------------------------------------------------- Jersey service
+  jersey-service:
+    build:
+      context: ./backend
+      dockerfile: jersey-service/Dockerfile
+    container_name: olivesmart-jersey
+    environment:
+      EUREKA_DEFAULT_ZONE: ${EUREKA_DEFAULT_ZONE:-http://eureka-server:8761/eureka/}
+      ML_MODEL_URL: http://ml-model-service:8000
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+      - data-service
+
+  # --------------------------------------------------------------- Frontend
+  frontend:
+    build:
+      context: ./frontend
+    container_name: olivesmart-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mysql-data:

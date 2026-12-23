@@ -1,0 +1,36 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: data-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/olivesmart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:olive}
+    password: ${SPRING_DATASOURCE_PASSWORD:olive123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
+
+# Chemin du CSV meteo externe utilise par le seeding (surcharge par la variable OLIVESMART_DATA_CSV)
+olivesmart:
+  data:
+    csv: ${OLIVESMART_DATA_CSV:C:/Users/Soufiane/Downloads/OliveSmart_Complete_Local_Project/OliveSmart/data/processed/daily.csv}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

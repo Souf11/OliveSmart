@@ -1,0 +1,15 @@
+# Provisioning des dashboards Grafana
+# Les fichiers .json deposes dans /var/lib/grafana/dashboards sont charges automatiquement.
+apiVersion: 1
+
+providers:
+  - name: 'OliveSmart'
+    orgId: 1
+    folder: 'OliveSmart'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
