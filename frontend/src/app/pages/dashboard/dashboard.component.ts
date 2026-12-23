@@ -15,14 +15,14 @@ import { IrrigationStats, Parcelle, PredictionRecord } from '../../core/models';
   imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTableModule],
   template: `
     <div class="page-container">
-      <div class="welcome-row">
+      <div class="page-header">
         <div>
-          <h2>Bonjour, {{ auth.farmer()?.fullName || 'Agriculteur' }}</h2>
-          <p class="muted">Suivi des besoins en irrigation — Zone étudiée de Marrakech</p>
+          <h2>Bonjour, {{ auth.farmer()?.fullName || 'Agriculteur' }} 👋</h2>
+          <p>Tableau de bord de vos besoins en irrigation — Zone étudiée de Marrakech</p>
         </div>
         <div class="quick-actions">
           <a mat-raised-button color="primary" routerLink="/prediction">
-            <mat-icon>insights</mat-icon>
+            <mat-icon>water_drop</mat-icon>
             Nouvelle prédiction
           </a>
           <a mat-stroked-button routerLink="/parcelles">
@@ -36,173 +36,267 @@ import { IrrigationStats, Parcelle, PredictionRecord } from '../../core/models';
         </div>
       </div>
 
-      <mat-card class="zone-warning-banner">
-        <mat-icon>info</mat-icon>
-        <span>
-          <strong>Domaine de validité :</strong> Le modèle Deep Learning est entraîné sur la région de
-          <strong>Marrakech</strong>. Toute localisation extérieure est bloquée sans validation préalable de
-          généralisation.
-        </span>
-      </mat-card>
+      <div class="validity-banner">
+        <div class="vb-icon"><mat-icon>shield</mat-icon></div>
+        <div>
+          <strong>Domaine de validité garanti :</strong> Le modèle Deep Learning est entraîné uniquement sur
+          la zone de <strong>Marrakech–Haouz (rayon 30 km)</strong>. Toute localisation extérieure est bloquée
+          sans validation préalable de généralisation.
+        </div>
+      </div>
 
       @if (stats(); as s) {
         <div class="cards-grid">
           <mat-card class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon"><mat-icon>agriculture</mat-icon></div>
+              <span class="kpi-tag">Actives</span>
+            </div>
             <div class="stat-value">{{ s.totalParcelles }}</div>
             <div class="stat-label">Exploitations enregistrées</div>
           </mat-card>
+
           <mat-card class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon gold"><mat-icon>landscape</mat-icon></div>
+              <span class="kpi-tag gold">Surface</span>
+            </div>
             <div class="stat-value">{{ s.totalAreaHectares | number : '1.1-1' }} ha</div>
             <div class="stat-label">Superficie totale suivie</div>
           </mat-card>
+
           <mat-card class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon blue"><mat-icon>water_drop</mat-icon></div>
+              <span class="kpi-tag blue">Journalier</span>
+            </div>
             <div class="stat-value">{{ s.totalDailyWaterM3 | number : '1.1-1' }} m³/j</div>
-            <div class="stat-label">Eau recommandée (dernières prév.)</div>
+            <div class="stat-label">Volume recommandé (dernières prév.)</div>
           </mat-card>
+
           <mat-card class="stat-card">
+            <div class="stat-header">
+              <div class="stat-icon teal"><mat-icon>analytics</mat-icon></div>
+              <span class="kpi-tag">{{ s.totalPredictions }} prév.</span>
+            </div>
             <div class="stat-value">{{ s.avgMmPerDayNet | number : '1.2-2' }} mm/j</div>
-            <div class="stat-label">Besoin moyen ({{ s.totalPredictions }} prédictions)</div>
+            <div class="stat-label">Besoin net moyen observé</div>
           </mat-card>
         </div>
       }
 
       @if (chartPoints().length > 1) {
         <mat-card class="chart-card">
-          <mat-card-title>Évolution des besoins en irrigation (mm/j)</mat-card-title>
-          <mat-card-content>
-            <svg viewBox="0 0 700 220" class="svg-chart" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#3f51b5" stop-opacity="0.35" />
-                  <stop offset="100%" stop-color="#3f51b5" stop-opacity="0.02" />
-                </linearGradient>
-              </defs>
-              @for (g of [40, 80, 120, 160]; track g) {
-                <line x1="45" [attr.y1]="g" x2="680" [attr.y2]="g" stroke="#e0e0e0" stroke-dasharray="4 4" />
-              }
-              <polygon [attr.points]="areaPolygon()" fill="url(#areaGrad)" />
-              <polyline [attr.points]="linePolyline()" fill="none" stroke="#3f51b5" stroke-width="3" />
-              @for (pt of chartPoints(); track pt.idx) {
-                <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" fill="#3f51b5" stroke="#fff" stroke-width="2" />
-                <text [attr.x]="pt.x" [attr.y]="pt.y - 10" text-anchor="middle" font-size="11" fill="#1a237e" font-weight="600">
-                  {{ pt.mm | number : '1.2-2' }}
-                </text>
-                <text [attr.x]="pt.x" y="205" text-anchor="middle" font-size="10" fill="#666">
-                  {{ pt.label }}
-                </text>
-              }
-            </svg>
-          </mat-card-content>
+          <div class="card-head">
+            <div>
+              <mat-card-title>Évolution des besoins en irrigation (mm/j)</mat-card-title>
+              <span class="muted">Historique récent de vos parcelles à Marrakech</span>
+            </div>
+            <span class="chart-pill">FAO-56 · hybrid_xgboost</span>
+          </div>
+          <svg viewBox="0 0 760 230" class="svg-chart" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="emeraldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2d6a4f" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#52b788" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            @for (g of [40, 85, 130, 175]; track g) {
+              <line x1="40" [attr.y1]="g" x2="730" [attr.y2]="g" stroke="#e4ece7" stroke-dasharray="5 5" />
+            }
+            <polygon [attr.points]="areaPolygon()" fill="url(#emeraldGrad)" />
+            <polyline
+              [attr.points]="linePolyline()"
+              fill="none"
+              stroke="#2d6a4f"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            @for (pt of chartPoints(); track pt.idx) {
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="6" fill="#2d6a4f" stroke="#ffffff" stroke-width="2.5" />
+              <text [attr.x]="pt.x" [attr.y]="pt.y - 12" text-anchor="middle" font-size="11.5" fill="#1b4332" font-weight="700">
+                {{ pt.mm | number : '1.2-2' }}
+              </text>
+              <text [attr.x]="pt.x" y="212" text-anchor="middle" font-size="10.5" fill="#5b7268" font-weight="500">
+                {{ pt.label }}
+              </text>
+            }
+          </svg>
         </mat-card>
       }
 
       <div class="two-col-section">
         <mat-card class="section-card">
-          <mat-card-title>Exploitations à Marrakech ({{ parcelles().length }})</mat-card-title>
-          <mat-card-content>
+          <div class="card-head">
+            <mat-card-title>Exploitations à Marrakech ({{ parcelles().length }})</mat-card-title>
+            <a mat-button color="primary" routerLink="/parcelles">Voir tout</a>
+          </div>
+          <div class="parcelle-list">
             @for (p of parcelles(); track p.id) {
               <div class="row-item">
-                <div>
-                  <strong>{{ p.name }}</strong>
-                  <div class="muted">{{ p.locationName }} · {{ p.areaHectares }} ha · {{ p.irrigationSystem }}</div>
+                <div class="row-left">
+                  <div class="row-avatar"><mat-icon>park</mat-icon></div>
+                  <div>
+                    <strong>{{ p.name }}</strong>
+                    <div class="muted">{{ p.locationName }} · {{ p.areaHectares }} ha · {{ p.irrigationSystem }}</div>
+                  </div>
                 </div>
-                <a mat-button color="primary" [routerLink]="['/prediction']" [queryParams]="{ parcelleId: p.id }">
+                <a mat-stroked-button color="primary" [routerLink]="['/prediction']" [queryParams]="{ parcelleId: p.id }">
                   Prédire
                 </a>
               </div>
             } @empty {
               <p class="muted">Aucune exploitation enregistrée.</p>
             }
-          </mat-card-content>
+          </div>
         </mat-card>
 
         <mat-card class="section-card">
-          <mat-card-title>Dernières prédictions</mat-card-title>
-          <mat-card-content>
-            <table mat-table [dataSource]="recentPredictions()" class="full-width">
-              <ng-container matColumnDef="parcelle">
-                <th mat-header-cell *matHeaderCellDef>Exploitation</th>
-                <td mat-cell *matCellDef="let r">{{ r.parcelleName || 'Marrakech' }}</td>
-              </ng-container>
-              <ng-container matColumnDef="mm">
-                <th mat-header-cell *matHeaderCellDef>mm/j</th>
-                <td mat-cell *matCellDef="let r">{{ r.mmPerDayNet | number : '1.2-2' }}</td>
-              </ng-container>
-              <ng-container matColumnDef="m3">
-                <th mat-header-cell *matHeaderCellDef>m³/j</th>
-                <td mat-cell *matCellDef="let r">
-                  {{ r.waterVolumeM3PerDay != null ? (r.waterVolumeM3PerDay | number : '1.1-1') : '-' }}
-                </td>
-              </ng-container>
-              <tr mat-header-row *matHeaderRowDef="['parcelle', 'mm', 'm3']"></tr>
-              <tr mat-row *matRowDef="let row; columns: ['parcelle', 'mm', 'm3']"></tr>
-            </table>
-          </mat-card-content>
+          <div class="card-head">
+            <mat-card-title>Dernières prédictions</mat-card-title>
+            <a mat-button color="primary" routerLink="/prediction">Historique</a>
+          </div>
+          <table mat-table [dataSource]="recentPredictions()" class="full-width">
+            <ng-container matColumnDef="parcelle">
+              <th mat-header-cell *matHeaderCellDef>Exploitation</th>
+              <td mat-cell *matCellDef="let r"><strong>{{ r.parcelleName || 'Marrakech' }}</strong></td>
+            </ng-container>
+            <ng-container matColumnDef="mm">
+              <th mat-header-cell *matHeaderCellDef>Besoin</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="val-chip">{{ r.mmPerDayNet | number : '1.2-2' }} mm/j</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="m3">
+              <th mat-header-cell *matHeaderCellDef>Volume</th>
+              <td mat-cell *matCellDef="let r">
+                {{ r.waterVolumeM3PerDay != null ? (r.waterVolumeM3PerDay | number : '1.1-1') + ' m³/j' : '-' }}
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['parcelle', 'mm', 'm3']"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['parcelle', 'mm', 'm3']"></tr>
+          </table>
         </mat-card>
       </div>
     </div>
   `,
   styles: [
     `
-      .welcome-row {
+      .quick-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .validity-banner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #fdf6e7 0%, #fffbf0 100%);
+        border: 1px solid #f0dcaa;
+        color: #5c4316;
+        font-size: 0.88rem;
+        margin-bottom: 22px;
+      }
+      .vb-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #f6e6be;
+        color: #9a6c16;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .kpi-tag {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--os-accent-soft);
+        color: var(--os-primary-mid);
+      }
+      .kpi-tag.blue {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+      .kpi-tag.gold {
+        background: var(--os-gold-soft);
+        color: #9a6c16;
+      }
+      .chart-card {
+        margin-top: 22px;
+        padding: 22px !important;
+      }
+      .card-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        flex-wrap: wrap;
         gap: 12px;
-        margin-bottom: 16px;
+        margin-bottom: 12px;
       }
-      .welcome-row h2 {
-        margin: 0;
-      }
-      .quick-actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .zone-warning-banner {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 16px;
-        background: #fff8e1;
-        color: #5d4037;
-        margin-bottom: 16px;
-      }
-      .chart-card {
-        margin-top: 20px;
-        padding: 16px;
+      .chart-pill {
+        background: var(--os-accent-soft);
+        color: var(--os-primary-mid);
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
       }
       .svg-chart {
         width: 100%;
-        height: 220px;
-        margin-top: 8px;
+        height: 230px;
       }
       .two-col-section {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
-        margin-top: 20px;
+        gap: 20px;
+        margin-top: 22px;
       }
-      @media (max-width: 900px) {
+      @media (max-width: 960px) {
         .two-col-section {
           grid-template-columns: 1fr;
         }
       }
       .section-card {
-        padding: 16px;
+        padding: 20px !important;
       }
       .row-item {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 8px 0;
-        border-bottom: 1px solid #eee;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid #edf2ef;
       }
-      .muted {
-        font-size: 0.85rem;
-        color: rgba(0, 0, 0, 0.6);
-        margin: 0;
+      .row-item:last-child {
+        border-bottom: none;
+      }
+      .row-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .row-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--os-accent-soft);
+        color: var(--os-primary-mid);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .val-chip {
+        background: var(--os-accent-soft);
+        color: var(--os-primary);
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
       }
       .full-width {
         width: 100%;
@@ -223,12 +317,12 @@ export class DashboardComponent implements OnInit {
   readonly chartPoints = computed(() => {
     const list = [...this.recentPredictions()].reverse();
     if (list.length === 0) return [];
-    const maxMm = Math.max(1, ...list.map((r) => r.mmPerDayNet || 0)) * 1.15;
-    const step = list.length > 1 ? 600 / (list.length - 1) : 0;
+    const maxMm = Math.max(1, ...list.map((r) => r.mmPerDayNet || 0)) * 1.18;
+    const step = list.length > 1 ? 640 / (list.length - 1) : 0;
     return list.map((r, idx) => {
       const x = 60 + idx * step;
-      const y = 180 - ((r.mmPerDayNet || 0) / maxMm) * 140;
-      const label = (r.parcelleName || 'Marrakech').slice(0, 12);
+      const y = 185 - ((r.mmPerDayNet || 0) / maxMm) * 140;
+      const label = (r.parcelleName || 'Marrakech').slice(0, 14);
       return { idx, x, y, mm: r.mmPerDayNet || 0, label };
     });
   });
@@ -244,7 +338,7 @@ export class DashboardComponent implements OnInit {
     if (pts.length === 0) return '';
     const first = pts[0];
     const last = pts[pts.length - 1];
-    return `${first.x},185 ${this.linePolyline()} ${last.x},185`;
+    return `${first.x},190 ${this.linePolyline()} ${last.x},190`;
   });
 
   ngOnInit(): void {

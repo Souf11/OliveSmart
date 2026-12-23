@@ -1,0 +1,268 @@
+%% 
+%% Copyright 2026 Elsevier Ltd
+%% 
+%% This file is part of the 'Elsarticle Bundle'.
+%% ---------------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.2 of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.2 or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'Elsarticle Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+
+%% Template article for Elsevier's document class `elsarticle'
+%% with numbered style bibliographic references
+%% SP 2008/03/01
+
+\documentclass[preprint,12pt, a4paper]{elsarticle}
+
+%% Use the option review to obtain double line spacing
+%% \documentclass[authoryear,preprint,review,12pt]{elsarticle}
+
+%% For including figures, graphicx.sty has been loaded in
+%% elsarticle.cls. If you prefer to use the old commands
+%% please give \usepackage{epsfig}
+
+%% The amssymb package provides various useful mathematical symbols
+\usepackage{amssymb}
+\usepackage{hyperref}
+\setlength{\parindent}{0pt}
+%% The amsthm package provides extended theorem environments
+%% \usepackage{amsthm}
+
+%% The lineno packages adds line numbers. Start line numbering with
+%% \begin{linenumbers}, end it with \end{linenumbers}. Or switch it on
+%% for the whole article with \begin{linenumbers}
+%\usepackage{lineno}
+
+\journal{SoftwareX}
+
+\begin{document}
+\renewcommand{\labelenumii}{\arabic{enumi}.\arabic{enumii}}
+
+\begin{frontmatter}
+
+%% Title, authors and addresses
+
+%% use the tnoteref command within \title for footnotes;
+%% use the tnotetext command for theassociated footnote;
+%% use the fnref command within \author or \address for footnotes;
+%% use the fntext command for theassociated footnote;
+%% use the corref command within \author for corresponding author footnotes;
+%% use the cortext command for theassociated footnote;
+%% use the ead command for the email address,
+%% and the form \ead[url] for the home page:
+%% \title{Title\tnoteref{label1}}
+%% \tnotetext[label1]{}
+%% \author{Name\corref{cor1}\fnref{label2}}
+%% \ead{email address}
+%% \ead[url]{home page}
+%% \fntext[label2]{}
+%% \cortext[cor1]{}
+%% \address{Address\fnref{label3}}
+%% \fntext[label3]{}
+
+\title{OliveSmart: A Microservices Platform for Zone-Validated Smart Olive Irrigation Prediction}
+
+%% use optional labels to link authors explicitly to addresses:
+%% \author[label1,label2]{}
+%% \address[label1]{}
+%% \address[label2]{}
+
+\author{Soufiane Demnati}
+\ead{demnatisoufiane1@gmail.com}
+
+\author{Yousra Ouhajou}
+\ead{ouhajouyousra444@gmail.com}
+
+\author{Abdellah Magha}
+\ead{abdellahMagha1@gmail.com}
+
+\address{Marrakech, Morocco}
+
+\begin{abstract}
+%% Text of abstract 
+OliveSmart is an open-source microservices platform designed to manage multiple olive orchard parcels within a single validated geographical training area (Marrakech--Haouz, Morocco) and predict their daily net irrigation requirements (mm/day and m$^3$/day). Built on Spring Boot, Spring Cloud (Eureka, Gateway, OpenFeign, WebClient), Spring for GraphQL, JAX-RS (Jersey), Python FastAPI, MySQL, and Angular 17 with Leaflet, the software integrates pre-trained machine learning and deep learning models derived from FAO-56 water balance targets. OliveSmart enforces strict spatial domain validation prior to inference, persists prediction histories per farmer and parcel, and delivers interactive dashboards, maps, and irrigation statistics.
+\end{abstract}
+
+\begin{keyword}
+%% keywords here, in the form: keyword \sep keyword
+Smart irrigation \sep Microservices \sep Deep learning \sep FAO-56 \sep Spring Cloud \sep Olive orchards
+
+%% PACS codes here, in the form: \PACS code \sep code
+
+%% MSC codes here, in the form: \MSC code \sep code
+%% or \MSC[2008] code \sep code (2000 is the default)
+
+\end{keyword}
+
+\end{frontmatter}
+
+%\linenumbers
+
+\section*{Required Metadata}
+\label{}
+
+\section*{Current code version}
+\label{}
+
+Ancillary data table required for subversion of the codebase. Kindly replace examples in right column with the correct information about your current code, and leave the left column as it is.
+
+\begin{table}[!h]
+\begin{tabular}{|l|p{6.5cm}|p{6.5cm}|}
+\hline
+\textbf{Nr.} & \textbf{Code metadata description} & \textbf{Please fill in this column} \\
+\hline
+C1 & Current code version & v1.0.0 \\
+\hline
+C2 & Permanent GitHub link to code/repository used for this code version & \href{https://github.com/Souf11/OliveSmart}{https://github.com/Souf11/OliveSmart} \\
+\hline
+C3 & Legal Code License & MIT License \\
+\hline
+C4 & Code versioning system used & git \\
+\hline
+C5 & Software code languages, tools, and services used & Java 17, Spring Boot 3.2.5, Spring Cloud 2023.0.1 (Eureka, Gateway, OpenFeign, WebClient), Spring for GraphQL, JAX-RS (Jersey), Python 3.12 (FastAPI), TypeScript, Angular 17, Angular Material, Leaflet, MySQL 8.0, Docker Compose \\
+\hline
+C6 & Compilation requirements, operating environments \& dependencies & JDK 17+, Maven 3.9+, Node.js 20+, Python 3.12+, Docker Desktop (for containerized deployment), Linux/Windows/macOS \\
+\hline
+C7 & If available Link to developer documentation/manual & \href{https://github.com/Souf11/OliveSmart\#readme}{https://github.com/Souf11/OliveSmart\#readme} \\
+\hline
+C8 & Support email for questions & demnatisoufiane1@gmail.com, ouhajouyousra444@gmail.com, abdellahMagha1@gmail.com \\
+\hline
+\end{tabular}
+\caption{Code metadata (mandatory)}
+\label{tab:metadata} 
+\end{table}
+
+\begin{enumerate}
+
+\item Motivation and significance
+
+Efficient irrigation management in semi-arid Mediterranean regions such as Marrakech--Haouz (Morocco) is essential for preserving groundwater resources while maintaining olive orchard (\textit{Olea europaea}) productivity. Although the FAO-56 Penman--Monteith methodology \cite{allen1998fao} provides a standardized physical framework to estimate crop evapotranspiration and net irrigation requirements, operational deployment for multiple smallholder farms requires accessible software that bridges agro-meteorological modeling, spatial validity checking, and historical tracking.
+
+A frequent methodological pitfall in data-driven agricultural applications is applying a locally trained machine learning or deep learning model to arbitrary geographical coordinates without validating its generalization capacity. OliveSmart directly addresses this scientific and engineering problem by coupling a multi-parcel irrigation management application with explicit spatial domain enforcement: predictions are strictly restricted to the geographical zone on which the underlying model was trained (a 30\,km radius centered on Marrakech at $31.6295^\circ$\,N, $-7.9811^\circ$\,E).
+
+In terms of experimental setting, farmers authenticate through a web interface, register their olive orchard parcels on an interactive map, verify in real time that each parcel lies inside the studied Marrakech zone, request daily net irrigation predictions derived from meteorological time series, and monitor historical recommendations and aggregated water demand statistics across their holdings. The modeling layer builds on established hybrid and gradient-boosted learning approaches such as XGBoost \cite{chen2016xgboost} alongside deep neural architectures trained on FAO-56-derived targets, exposed through a decoupled microservices architecture.\\
+
+\item Software description\\
+
+OliveSmart is implemented as a modular, containerized microservices platform orchestrated with Docker Compose, designed to cleanly separate data persistence, spatial validation, prediction orchestration, analytics, model cataloging, and machine learning inference.
+
+\begin{enumerate}
+    \item Software architecture: The platform comprises seven backend microservices, a relational database, and a single-page frontend application:
+    \begin{itemize}
+        \item \texttt{eureka-server} (port 8761): Spring Cloud Netflix Eureka registry providing dynamic service discovery for all Java microservices.
+        \item \texttt{api-gateway} (port 8080): Spring Cloud Gateway acting as the single entry point for the frontend, managing CORS policies and load-balanced routing (\texttt{lb://}) to \texttt{/api/auth/**}, \texttt{/api/parcelles/**}, \texttt{/api/data/**}, \texttt{/api/predict/**}, \texttt{/api/analytics/**}, \texttt{/api/graphql/**}, and \texttt{/api/catalog/**}.
+        \item \texttt{data-service} (port 8081): Spring Boot persistence microservice powered by Hibernate/JPA and MySQL 8.0 (host port 3307). It manages farmer authentication with HMAC-SHA256 JWT tokens, parcel CRUD operations, Haversine-based spatial zone validation (\texttt{ZoneValidationService}), meteorological records, model metadata, prediction histories, and automatic initial seeding (\texttt{DataSeeder}).
+        \item \texttt{prediction-service} (port 8082): Orchestration microservice implementing runtime strategy selection via Java reflection (\texttt{StrategyResolver}) over \texttt{@Family}-annotated strategies (\texttt{TabularPredictionStrategy}, \texttt{NeuralPredictionStrategy}, \texttt{HybridPredictionStrategy}). It communicates with \texttt{data-service} through OpenFeign and with \texttt{ml-model-service} through reactive WebClient.
+        \item \texttt{analytics-service} (port 8083): Analytical microservice exposing both Spring for GraphQL (\texttt{/api/graphql}, GraphiQL) and REST (\texttt{/api/analytics/**}) endpoints to aggregate irrigation statistics globally and per parcel, as well as validation metrics across models.
+        \item \texttt{jersey-service} (port 8084): Lightweight JAX-RS (Jersey) microservice providing the model catalog (\texttt{/api/catalog/models}) and studied-zone metadata/check endpoints (\texttt{/api/catalog/zone}, \texttt{/api/catalog/zone/check}).
+        \item \texttt{ml-model-service} (port 8000): Python FastAPI sidecar that loads the pre-trained OliveSmart models and validation reports (\texttt{run.json}) in read-only mode to serve inference (\texttt{/predict}), model listings (\texttt{/models}), and metrics (\texttt{/metrics}).
+        \item \texttt{frontend} (port 4200): Angular 17 standalone application using Angular Material and Leaflet, protected by route guards (\texttt{authGuard}) and an HTTP JWT interceptor (\texttt{authInterceptor}).
+    \end{itemize}
+    \item Software functionalities: OliveSmart provides six core user-facing functionalities aligned with multi-parcel irrigation management inside the studied zone:
+    \begin{itemize}
+        \item Farmer authentication: account registration, login, and session management using signed JWT tokens (\texttt{/login}).
+        \item Orchard parcel management: full CRUD management of farms within the Marrakech zone, storing area (ha), olive variety, tree count, irrigation system, crop coefficient ($K_c$), and coordinates, with server-side rejection of out-of-zone locations (\texttt{/parcelles}).
+        \item Interactive studied-zone map: Leaflet visualization showing the 30\,km Marrakech training perimeter, registered farm markers, and click-to-validate point verification (\texttt{/carte}).
+        \item Water requirement prediction: zone-checked inference returning net irrigation depth (mm/day), FAO-56 reference value, 90\% empirical interval, total daily volume ($\mathrm{m^3/day} = \mathrm{mm/day} \times \mathrm{ha} \times 10$), and volume per tree (L/tree/day) (\texttt{/prediction}).
+        \item Prediction history: persistent MySQL storage of every prediction linked to the farmer and parcel, filterable by exploitation.
+        \item Irrigation statistics and monitoring: dashboard KPIs, SVG evolution chart of irrigation demand, per-parcel bar charts, and GraphQL-backed model performance comparison (\texttt{/dashboard}, \texttt{/analytics}).
+    \end{itemize}
+    \item Sample code snippets analysis (optional).\\
+    Spatial domain enforcement is implemented in \texttt{data-service} (\texttt{ZoneValidationService}):
+\begin{verbatim}
+public ZoneValidationDto validate(double lat, double lon) {
+    double d = haversineKm(CENTER_LAT, CENTER_LON, lat, lon);
+    double distanceKm = Math.round(d * 100.0) / 100.0;
+    boolean inZone = distanceKm <= RADIUS_KM;
+    return new ZoneValidationDto(
+        inZone, distanceKm, ZONE_NAME, CENTER_LAT, CENTER_LON,
+        RADIUS_KM, message, GENERALIZATION_WARNING);
+}
+\end{verbatim}
+    In \texttt{prediction-service} (\texttt{PredictionController}), every inference request verifies the parcel location via OpenFeign before invoking the prediction strategy:
+\begin{verbatim}
+ZoneValidationDto check =
+    dataServiceClient.validateLocation(lat, lon);
+if (!check.inStudiedZone()) {
+    throw new IllegalArgumentException(
+        check.message() + " " + check.generalizationWarning());
+}
+PredictionStrategy strategy =
+    strategyResolver.resolveForModel(effective.model());
+PredictionResponse raw =
+    strategyResolver.invoke(strategy, effective);
+Double waterVolumeM3 =
+    round2(raw.mmPerDayNet() * areaHa * 10.0);
+\end{verbatim}
+\end{enumerate}
+
+\item Illustrative examples\\
+
+To deploy and evaluate the full platform locally, users run \texttt{docker compose up -d --build}. Upon startup, \texttt{data-service} seeds historical meteorological data (\texttt{weather\_record}), model metrics (\texttt{model\_info}), a demo farmer account (\texttt{ahmed@olivesmart.ma} / \texttt{olive123}), three Marrakech parcels (\textit{Verger Menara}, \textit{Domaine Tensift}, and \textit{Oliveraie Loudaya}), and an initial prediction history. The farmer signs in at \href{http://localhost:4200/login}{http://localhost:4200/login}, inspects the 30\,km Marrakech validity circle on \texttt{/carte}, registers a parcel on \texttt{/parcelles}, runs \texttt{hybrid\_xgboost} over the latest 60 meteorological days on \texttt{/prediction} to obtain mm/day, $\mathrm{m^3/day}$, and L/tree/day, and monitors history and statistics on \texttt{/dashboard} and \texttt{/analytics}.\\
+
+\item Impact\\
+
+\begin{itemize}
+    \item New research questions: The platform provides a testbed for studying how spatial domain guardrails prevent silent extrapolation errors in precision agriculture, and for comparing tabular, neural, and hybrid irrigation emulators on uniform FAO-56-derived benchmarks.
+    \item Improvement of existing research workflows: By encapsulating model inference inside a read-only FastAPI sidecar (\texttt{ml-model-service}) and combining REST, GraphQL, JAX-RS, OpenFeign, and reflection-based strategy injection, new forecasting models can be benchmarked and integrated without modifying persistence or frontend components.
+    \item Daily practice of users: Farmers and agronomic operators move from raw meteorological parameters and unit-less model outputs to actionable parcel-level recommendations expressed in $\mathrm{m^3/day}$ and L/tree/day, with full historical traceability across multiple holdings.
+    \item Adoption and extensibility: Although currently calibrated on Marrakech--Haouz, the decoupled architecture allows future validation datasets and new geographical zones to be added as distinct domain profiles without restructuring the platform.
+\end{itemize}
+Important scientific limitation: models trained on FAO-56-derived targets emulate a physical water balance rather than independently measured field irrigation volumes. Consequently, predictions should be interpreted as decision-support estimates until field-trial validation is performed.\\
+
+\item Conclusions\\
+
+This article presented OliveSmart, a containerized microservices platform for multi-parcel olive irrigation prediction strictly scoped to its validated Marrakech--Haouz training zone. By combining Spring Cloud microservices, a Python FastAPI inference sidecar, MySQL persistence, and an Angular 17 / Leaflet interface, OliveSmart enforces spatial validity before inference, converts predicted irrigation depths into operational parcel volumes, and provides historical tracking and visual analytics. Future work includes extending domain validation with multi-region datasets, incorporating field sensor measurements to calibrate FAO-56 targets, and integrating automated weather ingestion pipelines.
+
+\end{enumerate}
+
+\section*{Acknowledgements}
+\label{}
+
+The authors acknowledge the open-source communities behind Spring Boot, Spring Cloud, FastAPI, Angular, Leaflet, and MySQL, as well as the meteorological and FAO-56 methodological references used in the OliveSmart project.
+
+%% The Appendices part is started with the command \appendix;
+%% appendix sections are then done as normal sections
+%% \appendix
+
+%% \section{}
+%% \label{}
+
+%% References:
+%% If you have bibdatabase file and want bibtex to generate the
+%% bibitems, please use
+%%
+%%  \bibliographystyle{elsarticle-num} 
+%%  \bibliography{<your bibdatabase>}
+
+%% else use the following coding to input the bibitems directly in the
+%% TeX file.
+
+\begin{thebibliography}{00}
+
+%% \bibitem{label}
+%% Text of bibliographic item
+
+\bibitem{allen1998fao} R.~G. Allen, L.~S. Pereira, D. Raes, M. Smith, \textit{Crop evapotranspiration -- Guidelines for computing crop water requirements -- FAO Irrigation and drainage paper 56}, FAO, Rome, 1998.
+
+\bibitem{chen2016xgboost} T. Chen, C. Guestrin, XGBoost: A Scalable Tree Boosting System, in: \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 2016, pp. 785--794.
+
+\end{thebibliography}
+
+
+\section*{Current executable software version}
+\label{}
+
+
+
+\end{document}
+\endinput
+%%
+%% End of file `SoftwareX_article_template.tex'.

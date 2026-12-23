@@ -31,102 +31,122 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
   ],
   template: `
     <div class="page-container">
-      <h2>Prédiction des besoins en irrigation &amp; Historique</h2>
+      <div class="page-header">
+        <div>
+          <h2>Prédiction des besoins en irrigation</h2>
+          <p>Estimez la quantité d'eau recommandée pour une parcelle validée à Marrakech</p>
+        </div>
+      </div>
 
       <div class="predict-grid">
         <mat-card class="form-card">
-          <mat-card-title>Paramètres de prédiction</mat-card-title>
-          <mat-card-content>
-            <form (ngSubmit)="runPrediction()" class="predict-form">
-              <mat-form-field appearance="outline">
-                <mat-label>Exploitation / Parcelle (Zone Marrakech)</mat-label>
-                <mat-select [(ngModel)]="selectedParcelleId" name="selectedParcelleId" (selectionChange)="onParcelleChange()">
-                  @for (p of parcelles(); track p.id) {
-                    <mat-option [value]="p.id">
-                      {{ p.name }} ({{ p.areaHectares }} ha · {{ p.distanceFromCenterKm }} km)
-                    </mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Modèle Deep Learning</mat-label>
-                <mat-select [(ngModel)]="model" name="model">
-                  @for (m of models(); track m.name) {
-                    <mat-option [value]="m.name">{{ m.name }} ({{ m.family }})</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              <div class="two-cols">
-                <mat-form-field appearance="outline">
-                  <mat-label>Coefficient cultural Kc</mat-label>
-                  <input matInput type="number" step="0.05" [(ngModel)]="kc" name="kc" required />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Déficit initial (mm)</mat-label>
-                  <input matInput type="number" step="0.5" [(ngModel)]="initial" name="initial" required />
-                </mat-form-field>
-              </div>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Jours d'historique météo</mat-label>
-                <input matInput type="number" [(ngModel)]="days" name="days" required />
-              </mat-form-field>
-
-              @if (errorMsg()) {
-                <div class="error-box">{{ errorMsg() }}</div>
-              }
-
-              <button mat-raised-button color="primary" type="submit" [disabled]="loading()">
-                @if (loading()) {
-                  <mat-spinner diameter="20"></mat-spinner>
-                } @else {
-                  <ng-container>
-                    <mat-icon>water_drop</mat-icon>
-                    Prédire la quantité d'eau
-                  </ng-container>
+          <mat-card-title class="card-title-sp">Paramètres de simulation</mat-card-title>
+          <form (ngSubmit)="runPrediction()" class="predict-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Exploitation / Parcelle (Marrakech)</mat-label>
+              <mat-select [(ngModel)]="selectedParcelleId" name="selectedParcelleId" (selectionChange)="onParcelleChange()">
+                @for (p of parcelles(); track p.id) {
+                  <mat-option [value]="p.id">
+                    {{ p.name }} ({{ p.areaHectares }} ha · {{ p.distanceFromCenterKm }} km)
+                  </mat-option>
                 }
-              </button>
-            </form>
-          </mat-card-content>
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Modèle Deep Learning</mat-label>
+              <mat-select [(ngModel)]="model" name="model">
+                @for (m of models(); track m.name) {
+                  <mat-option [value]="m.name">{{ m.name }} ({{ m.family }})</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="two-cols">
+              <mat-form-field appearance="outline">
+                <mat-label>Coefficient cultural Kc</mat-label>
+                <input matInput type="number" step="0.05" [(ngModel)]="kc" name="kc" required />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Déficit initial (mm)</mat-label>
+                <input matInput type="number" step="0.5" [(ngModel)]="initial" name="initial" required />
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Jours d'historique météo</mat-label>
+              <input matInput type="number" [(ngModel)]="days" name="days" required />
+            </mat-form-field>
+
+            @if (errorMsg()) {
+              <div class="error-box">{{ errorMsg() }}</div>
+            }
+
+            <button mat-raised-button color="primary" type="submit" class="predict-btn" [disabled]="loading()">
+              @if (loading()) {
+                <mat-spinner diameter="20"></mat-spinner>
+              } @else {
+                <ng-container>
+                  <mat-icon>water_drop</mat-icon>
+                  Prédire la quantité d'eau
+                </ng-container>
+              }
+            </button>
+          </form>
         </mat-card>
 
         <mat-card class="result-card">
-          <mat-card-title>Résultat de la prédiction</mat-card-title>
-          <mat-card-content>
-            @if (result(); as r) {
-              <div class="kpi-row">
-                <div class="kpi-box primary">
-                  <div class="kpi-val">{{ r.mmPerDayNet | number : '1.2-2' }} mm/j</div>
-                  <div class="kpi-lbl">Besoin net (hauteur d'eau)</div>
-                </div>
-                <div class="kpi-box accent">
-                  <div class="kpi-val">{{ r.waterVolumeM3PerDay | number : '1.1-1' }} m³/j</div>
-                  <div class="kpi-lbl">Volume total ({{ r.areaHectares }} ha)</div>
-                </div>
-                @if (r.litersPerTreePerDay) {
-                  <div class="kpi-box">
-                    <div class="kpi-val">{{ r.litersPerTreePerDay | number : '1.1-1' }} L/arbre/j</div>
-                    <div class="kpi-lbl">Apport par olivier</div>
-                  </div>
-                }
+          <mat-card-title class="card-title-sp">Recommandation d'irrigation</mat-card-title>
+          @if (result(); as r) {
+            <div class="hero-result">
+              <div class="kpi-tile emerald">
+                <div class="kpi-val">{{ r.mmPerDayNet | number : '1.2-2' }} <span>mm/j</span></div>
+                <div class="kpi-lbl">Besoin net (lame d'eau)</div>
               </div>
+              <div class="kpi-tile blue">
+                <div class="kpi-val">{{ r.waterVolumeM3PerDay | number : '1.1-1' }} <span>m³/j</span></div>
+                <div class="kpi-lbl">Volume total ({{ r.areaHectares }} ha)</div>
+              </div>
+              @if (r.litersPerTreePerDay) {
+                <div class="kpi-tile gold">
+                  <div class="kpi-val">{{ r.litersPerTreePerDay | number : '1.1-1' }} <span>L/arbre</span></div>
+                  <div class="kpi-lbl">Apport journalier par olivier</div>
+                </div>
+              }
+            </div>
 
-              <div class="details-list">
-                <div><strong>Exploitation :</strong> {{ r.parcelleName }}</div>
-                <div><strong>Zone validée :</strong> {{ r.zoneName }} ({{ r.distanceFromCenterKm }} km)</div>
-                <div><strong>Référence FAO-56 :</strong> {{ r.fao56MmPerDayNet | number : '1.2-2' }} mm/j</div>
-                <div>
-                  <strong>Intervalle 90 % :</strong>
-                  [{{ r.intervalLow | number : '1.2-2' }} ; {{ r.intervalHigh | number : '1.2-2' }}] mm/j
-                </div>
-                <div><strong>Modèle / Stratégie :</strong> {{ r.model }} ({{ r.strategyUsed }})</div>
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="meta-lbl">Exploitation</span>
+                <strong>{{ r.parcelleName }}</strong>
               </div>
-            } @else {
-              <p class="muted">Sélectionnez une exploitation de Marrakech et lancez une prédiction.</p>
-            }
-          </mat-card-content>
+              <div class="meta-item">
+                <span class="meta-lbl">Zone validée</span>
+                <strong>{{ r.distanceFromCenterKm }} km du centre</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-lbl">Référence FAO-56</span>
+                <strong>{{ r.fao56MmPerDayNet | number : '1.2-2' }} mm/j</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-lbl">Intervalle 90 %</span>
+                <strong>[{{ r.intervalLow | number : '1.2-2' }} ; {{ r.intervalHigh | number : '1.2-2' }}]</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-lbl">Modèle utilisé</span>
+                <strong>{{ r.model }}</strong>
+              </div>
+              <div class="meta-item">
+                <span class="meta-lbl">Stratégie (réflexion)</span>
+                <strong>{{ r.strategyUsed }}</strong>
+              </div>
+            </div>
+          } @else {
+            <div class="empty-state">
+              <mat-icon>water_drop</mat-icon>
+              <p>Sélectionnez une exploitation de Marrakech et lancez une prédiction pour voir les recommandations.</p>
+            </div>
+          }
         </mat-card>
       </div>
 
@@ -151,16 +171,18 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
           </ng-container>
           <ng-container matColumnDef="parcelle">
             <th mat-header-cell *matHeaderCellDef>Exploitation</th>
-            <td mat-cell *matCellDef="let row">{{ row.parcelleName || 'Marrakech' }}</td>
+            <td mat-cell *matCellDef="let row"><strong>{{ row.parcelleName || 'Marrakech' }}</strong></td>
           </ng-container>
           <ng-container matColumnDef="mm">
             <th mat-header-cell *matHeaderCellDef>Besoin (mm/j)</th>
-            <td mat-cell *matCellDef="let row">{{ row.mmPerDayNet | number : '1.2-2' }}</td>
+            <td mat-cell *matCellDef="let row">
+              <span class="val-chip">{{ row.mmPerDayNet | number : '1.2-2' }} mm/j</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="m3">
             <th mat-header-cell *matHeaderCellDef>Volume (m³/j)</th>
             <td mat-cell *matCellDef="let row">
-              {{ row.waterVolumeM3PerDay != null ? (row.waterVolumeM3PerDay | number : '1.1-1') : '-' }}
+              {{ row.waterVolumeM3PerDay != null ? (row.waterVolumeM3PerDay | number : '1.1-1') + ' m³/j' : '-' }}
             </td>
           </ng-container>
           <ng-container matColumnDef="model">
@@ -178,11 +200,11 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
     `
       .predict-grid {
         display: grid;
-        grid-template-columns: 1fr 1.2fr;
-        gap: 16px;
-        margin-bottom: 20px;
+        grid-template-columns: 1fr 1.25fr;
+        gap: 20px;
+        margin-bottom: 22px;
       }
-      @media (max-width: 900px) {
+      @media (max-width: 960px) {
         .predict-grid {
           grid-template-columns: 1fr;
         }
@@ -190,52 +212,95 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
       .form-card,
       .result-card,
       .history-card {
-        padding: 16px;
+        padding: 22px !important;
+      }
+      .card-title-sp {
+        display: block;
+        margin-bottom: 14px;
       }
       .predict-form {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        margin-top: 12px;
+        gap: 8px;
       }
       .two-cols {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 10px;
       }
-      .kpi-row {
+      .predict-btn {
+        height: 46px;
+        font-size: 0.95rem;
+      }
+      .hero-result {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
         gap: 12px;
-        margin: 12px 0;
+        margin-bottom: 18px;
       }
-      .kpi-box {
-        padding: 14px;
-        border-radius: 6px;
-        background: #f5f5f5;
-        text-align: center;
+      .kpi-tile {
+        padding: 18px 14px;
+        border-radius: 14px;
+        color: #ffffff;
       }
-      .kpi-box.primary {
-        background: #e8eaf6;
-        color: #1a237e;
+      .kpi-tile.emerald {
+        background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
       }
-      .kpi-box.accent {
-        background: #e8f5e9;
-        color: #1b5e20;
+      .kpi-tile.blue {
+        background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 100%);
+      }
+      .kpi-tile.gold {
+        background: linear-gradient(135deg, #8a5a10 0%, #c9973e 100%);
       }
       .kpi-val {
-        font-size: 1.5rem;
-        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.6rem;
+        font-weight: 800;
+        line-height: 1.1;
+      }
+      .kpi-val span {
+        font-size: 0.88rem;
+        font-weight: 500;
+        opacity: 0.85;
       }
       .kpi-lbl {
-        font-size: 0.8rem;
-        opacity: 0.8;
+        font-size: 0.78rem;
+        opacity: 0.88;
+        margin-top: 6px;
       }
-      .details-list {
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .meta-item {
+        background: #f5f9f6;
+        border: 1px solid var(--os-border);
+        border-radius: 10px;
+        padding: 10px 12px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        font-size: 0.9rem;
+        gap: 2px;
+      }
+      .meta-lbl {
+        font-size: 0.74rem;
+        color: var(--os-muted);
+      }
+      .empty-state {
+        height: 220px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: var(--os-muted);
+        gap: 10px;
+      }
+      .empty-state mat-icon {
+        font-size: 42px;
+        width: 42px;
+        height: 42px;
+        color: #b7d7c5;
       }
       .history-header {
         display: flex;
@@ -243,22 +308,29 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
         align-items: center;
         flex-wrap: wrap;
         gap: 12px;
+        margin-bottom: 10px;
       }
       .filter-field {
-        min-width: 240px;
+        width: 260px;
+      }
+      .val-chip {
+        background: var(--os-accent-soft);
+        color: var(--os-primary);
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      .error-box {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.84rem;
       }
       .full-width {
         width: 100%;
-      }
-      .error-box {
-        background: #ffebee;
-        color: #c62828;
-        padding: 10px;
-        border-radius: 4px;
-        font-size: 0.85rem;
-      }
-      .muted {
-        color: rgba(0, 0, 0, 0.6);
       }
     `
   ]

@@ -31,136 +31,150 @@ import { Parcelle, ZoneValidation } from '../../core/models';
   ],
   template: `
     <div class="page-container">
-      <h2>Gestion des exploitations agricoles (Zone de Marrakech)</h2>
+      <div class="page-header">
+        <div>
+          <h2>Gestion des exploitations agricoles</h2>
+          <p>Enregistrez et gérez vos parcelles dans le périmètre validé de Marrakech (30 km)</p>
+        </div>
+      </div>
 
       <div class="parcelles-grid">
         <mat-card class="form-card">
-          <mat-card-title>{{ editingId() ? 'Modifier exploitation' : 'Nouvelle exploitation' }}</mat-card-title>
-          <mat-card-content>
-            <form (ngSubmit)="save()" class="parcelle-form">
-              <mat-form-field appearance="outline">
-                <mat-label>Nom de l'exploitation</mat-label>
-                <input matInput [(ngModel)]="form.name" name="name" required />
-              </mat-form-field>
+          <div class="card-top">
+            <mat-card-title>{{ editingId() ? 'Modifier une exploitation' : 'Nouvelle exploitation' }}</mat-card-title>
+            <span class="zone-mini-tag">Marrakech</span>
+          </div>
 
-              <mat-form-field appearance="outline">
-                <mat-label>Localité (Marrakech)</mat-label>
-                <input matInput [(ngModel)]="form.locationName" name="locationName" />
-              </mat-form-field>
+          <form (ngSubmit)="save()" class="parcelle-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Nom de l'exploitation</mat-label>
+              <input matInput [(ngModel)]="form.name" name="name" placeholder="Ex: Verger Ourika" required />
+            </mat-form-field>
 
-              <div class="two-cols">
-                <mat-form-field appearance="outline">
-                  <mat-label>Latitude</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="form.latitude" name="latitude" (change)="checkPoint()" required />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Longitude</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="form.longitude" name="longitude" (change)="checkPoint()" required />
-                </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Localité</mat-label>
+              <input matInput [(ngModel)]="form.locationName" name="locationName" />
+            </mat-form-field>
+
+            <div class="two-cols">
+              <mat-form-field appearance="outline">
+                <mat-label>Latitude</mat-label>
+                <input matInput type="number" step="0.0001" [(ngModel)]="form.latitude" name="latitude" (change)="checkPoint()" required />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Longitude</mat-label>
+                <input matInput type="number" step="0.0001" [(ngModel)]="form.longitude" name="longitude" (change)="checkPoint()" required />
+              </mat-form-field>
+            </div>
+
+            <div id="picker-map" class="picker-map"></div>
+
+            @if (zoneCheck(); as zc) {
+              <div class="zone-badge" [class.zone-ok]="zc.inStudiedZone" [class.zone-ko]="!zc.inStudiedZone">
+                <mat-icon>{{ zc.inStudiedZone ? 'verified' : 'block' }}</mat-icon>
+                <span>{{ zc.message }}</span>
               </div>
+            }
 
-              <div id="picker-map" class="picker-map"></div>
+            <div class="two-cols">
+              <mat-form-field appearance="outline">
+                <mat-label>Superficie (ha)</mat-label>
+                <input matInput type="number" step="0.1" [(ngModel)]="form.areaHectares" name="areaHectares" required />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Nombre d'arbres</mat-label>
+                <input matInput type="number" [(ngModel)]="form.treeCount" name="treeCount" />
+              </mat-form-field>
+            </div>
 
-              @if (zoneCheck(); as zc) {
-                <div class="zone-badge" [class.zone-ok]="zc.inStudiedZone" [class.zone-ko]="!zc.inStudiedZone">
-                  <mat-icon>{{ zc.inStudiedZone ? 'check_circle' : 'warning' }}</mat-icon>
-                  <span>{{ zc.message }}</span>
-                </div>
+            <div class="two-cols">
+              <mat-form-field appearance="outline">
+                <mat-label>Variété d'olivier</mat-label>
+                <mat-select [(ngModel)]="form.oliveVariety" name="oliveVariety">
+                  <mat-option value="Picholine Marocaine">Picholine Marocaine</mat-option>
+                  <mat-option value="Haouzia">Haouzia</mat-option>
+                  <mat-option value="Menara">Menara</mat-option>
+                  <mat-option value="Arbequina">Arbequina</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Système d'irrigation</mat-label>
+                <mat-select [(ngModel)]="form.irrigationSystem" name="irrigationSystem">
+                  <mat-option value="Goutte-à-goutte">Goutte-à-goutte</mat-option>
+                  <mat-option value="Gravitaire">Gravitaire</mat-option>
+                  <mat-option value="Aspersion">Aspersion</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Coefficient cultural Kc</mat-label>
+              <input matInput type="number" step="0.05" [(ngModel)]="form.orchardKc" name="orchardKc" />
+            </mat-form-field>
+
+            @if (errorMsg()) {
+              <div class="error-box">{{ errorMsg() }}</div>
+            }
+
+            <div class="actions">
+              <button mat-raised-button color="primary" type="submit">
+                <mat-icon>{{ editingId() ? 'save' : 'add_location_alt' }}</mat-icon>
+                {{ editingId() ? 'Mettre à jour' : 'Enregistrer' }}
+              </button>
+              @if (editingId()) {
+                <button mat-stroked-button type="button" (click)="resetForm()">Annuler</button>
               }
-
-              <div class="two-cols">
-                <mat-form-field appearance="outline">
-                  <mat-label>Superficie (ha)</mat-label>
-                  <input matInput type="number" step="0.1" [(ngModel)]="form.areaHectares" name="areaHectares" required />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Nombre d'arbres</mat-label>
-                  <input matInput type="number" [(ngModel)]="form.treeCount" name="treeCount" />
-                </mat-form-field>
-              </div>
-
-              <div class="two-cols">
-                <mat-form-field appearance="outline">
-                  <mat-label>Variété d'olivier</mat-label>
-                  <mat-select [(ngModel)]="form.oliveVariety" name="oliveVariety">
-                    <mat-option value="Picholine Marocaine">Picholine Marocaine</mat-option>
-                    <mat-option value="Haouzia">Haouzia</mat-option>
-                    <mat-option value="Menara">Menara</mat-option>
-                    <mat-option value="Arbequina">Arbequina</mat-option>
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Système d'irrigation</mat-label>
-                  <mat-select [(ngModel)]="form.irrigationSystem" name="irrigationSystem">
-                    <mat-option value="Goutte-à-goutte">Goutte-à-goutte</mat-option>
-                    <mat-option value="Gravitaire">Gravitaire</mat-option>
-                    <mat-option value="Aspersion">Aspersion</mat-option>
-                  </mat-select>
-                </mat-form-field>
-              </div>
-
-              <mat-form-field appearance="outline">
-                <mat-label>Coefficient cultural Kc</mat-label>
-                <input matInput type="number" step="0.05" [(ngModel)]="form.orchardKc" name="orchardKc" />
-              </mat-form-field>
-
-              @if (errorMsg()) {
-                <div class="error-box">{{ errorMsg() }}</div>
-              }
-
-              <div class="actions">
-                <button mat-raised-button color="primary" type="submit">
-                  {{ editingId() ? 'Mettre à jour' : 'Enregistrer' }}
-                </button>
-                @if (editingId()) {
-                  <button mat-button type="button" (click)="resetForm()">Annuler</button>
-                }
-              </div>
-            </form>
-          </mat-card-content>
+            </div>
+          </form>
         </mat-card>
 
         <mat-card class="list-card">
-          <mat-card-title>Exploitations enregistrées ({{ parcelles().length }})</mat-card-title>
-          <mat-card-content>
-            <table mat-table [dataSource]="parcelles()" class="full-width">
-              <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef>Exploitation</th>
-                <td mat-cell *matCellDef="let p">
-                  <strong>{{ p.name }}</strong>
-                  <div class="muted">{{ p.locationName }} ({{ p.distanceFromCenterKm }} km)</div>
-                </td>
-              </ng-container>
+          <div class="card-top">
+            <mat-card-title>Exploitations enregistrées ({{ parcelles().length }})</mat-card-title>
+          </div>
+          <table mat-table [dataSource]="parcelles()" class="full-width">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Exploitation</th>
+              <td mat-cell *matCellDef="let p">
+                <strong>{{ p.name }}</strong>
+                <div class="muted">{{ p.locationName }} · {{ p.distanceFromCenterKm }} km du centre</div>
+              </td>
+            </ng-container>
 
-              <ng-container matColumnDef="area">
-                <th mat-header-cell *matHeaderCellDef>Surface / Arbres</th>
-                <td mat-cell *matCellDef="let p">{{ p.areaHectares }} ha · {{ p.treeCount }} arbres</td>
-              </ng-container>
+            <ng-container matColumnDef="area">
+              <th mat-header-cell *matHeaderCellDef>Surface</th>
+              <td mat-cell *matCellDef="let p">
+                <strong>{{ p.areaHectares }} ha</strong>
+                <div class="muted">{{ p.treeCount }} arbres</div>
+              </td>
+            </ng-container>
 
-              <ng-container matColumnDef="variety">
-                <th mat-header-cell *matHeaderCellDef>Variété / Kc</th>
-                <td mat-cell *matCellDef="let p">{{ p.oliveVariety }} · Kc {{ p.orchardKc }}</td>
-              </ng-container>
+            <ng-container matColumnDef="variety">
+              <th mat-header-cell *matHeaderCellDef>Variété / Kc</th>
+              <td mat-cell *matCellDef="let p">
+                <span class="variety-chip">{{ p.oliveVariety }}</span>
+                <div class="muted">Kc {{ p.orchardKc }}</div>
+              </td>
+            </ng-container>
 
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef>Actions</th>
-                <td mat-cell *matCellDef="let p">
-                  <a mat-icon-button color="primary" [routerLink]="['/prediction']" [queryParams]="{ parcelleId: p.id }" title="Prédire">
-                    <mat-icon>insights</mat-icon>
-                  </a>
-                  <button mat-icon-button (click)="edit(p)" title="Modifier">
-                    <mat-icon>edit</mat-icon>
-                  </button>
-                  <button mat-icon-button color="warn" (click)="remove(p.id!)" title="Supprimer">
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                </td>
-              </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let p" class="actions-cell">
+                <a mat-icon-button color="primary" [routerLink]="['/prediction']" [queryParams]="{ parcelleId: p.id }" title="Prédire">
+                  <mat-icon>water_drop</mat-icon>
+                </a>
+                <button mat-icon-button (click)="edit(p)" title="Modifier">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" (click)="remove(p.id!)" title="Supprimer">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </ng-container>
 
-              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-            </table>
-          </mat-card-content>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
         </mat-card>
       </div>
     </div>
@@ -169,69 +183,97 @@ import { Parcelle, ZoneValidation } from '../../core/models';
     `
       .parcelles-grid {
         display: grid;
-        grid-template-columns: 1fr 1.3fr;
-        gap: 16px;
+        grid-template-columns: 1fr 1.35fr;
+        gap: 20px;
         align-items: start;
       }
-      @media (max-width: 960px) {
+      @media (max-width: 1000px) {
         .parcelles-grid {
           grid-template-columns: 1fr;
         }
       }
       .form-card,
       .list-card {
-        padding: 16px;
+        padding: 22px !important;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .zone-mini-tag {
+        background: var(--os-accent-soft);
+        color: var(--os-primary-mid);
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
       }
       .parcelle-form {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-top: 12px;
+        gap: 6px;
       }
       .two-cols {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 10px;
       }
       .picker-map {
-        height: 200px;
-        border-radius: 6px;
-        margin-bottom: 8px;
+        height: 220px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--os-border);
+        margin-bottom: 10px;
       }
       .zone-badge {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 8px 10px;
-        border-radius: 4px;
-        font-size: 0.85rem;
-        margin-bottom: 6px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        margin-bottom: 10px;
       }
       .zone-ok {
-        background: #e8f5e9;
-        color: #1b5e20;
+        background: #e6f4ec;
+        color: #1b4332;
+        border: 1px solid #b7dfc7;
       }
       .zone-ko {
-        background: #ffebee;
-        color: #b71c1c;
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
       }
       .error-box {
-        background: #ffebee;
-        color: #c62828;
-        padding: 10px;
-        border-radius: 4px;
-        font-size: 0.85rem;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.84rem;
       }
       .actions {
         display: flex;
-        gap: 8px;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .variety-chip {
+        display: inline-block;
+        background: var(--os-accent-soft);
+        color: var(--os-primary);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .actions-cell {
+        white-space: nowrap;
       }
       .full-width {
         width: 100%;
-      }
-      .muted {
-        font-size: 0.8rem;
-        color: rgba(0, 0, 0, 0.6);
       }
     `
   ]
@@ -265,9 +307,9 @@ export class ParcellesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     L.circle([31.6295, -7.9811], {
       radius: 30000,
-      color: '#3f51b5',
-      fillColor: '#3f51b5',
-      fillOpacity: 0.08
+      color: '#2d6a4f',
+      fillColor: '#52b788',
+      fillOpacity: 0.12
     }).addTo(this.map);
 
     this.updateMarker(this.form.latitude, this.form.longitude);
@@ -334,9 +376,9 @@ export class ParcellesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.marker) this.marker.remove();
     this.marker = L.circleMarker([lat, lon], {
       radius: 8,
-      color: '#1b5e20',
-      fillColor: '#4caf50',
-      fillOpacity: 0.9
+      color: '#1b4332',
+      fillColor: '#52b788',
+      fillOpacity: 0.95
     }).addTo(this.map);
   }
 
