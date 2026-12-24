@@ -32,6 +32,9 @@ public class Farmer {
     @Column(name = "region")
     private String region;
 
+    @Column(name = "role")
+    private String role;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -84,6 +87,14 @@ public class Farmer {
 
     public void setRegion(String region) {
         this.region = region;
+    }
+
+    public String getRole() {
+        return role != null && !role.isBlank() ? role : "USER";
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 
     public LocalDateTime getCreatedAt() {

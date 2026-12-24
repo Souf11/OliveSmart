@@ -26,7 +26,8 @@ public class AuthDtos {
             String fullName,
             String email,
             String phone,
-            String region
+            String region,
+            String role
     ) {
     }
 

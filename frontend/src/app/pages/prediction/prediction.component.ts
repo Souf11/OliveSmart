@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSliderModule } from '@angular/material/slider';
 import { DataService, ParcelleService, PredictionService } from '../../core/api.services';
 import { AuthService } from '../../core/auth.service';
 import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../../core/models';
@@ -27,7 +28,8 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
     MatButtonModule,
     MatIconModule,
     MatTableModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatSliderModule
   ],
   template: `
     <div class="page-container">
@@ -62,16 +64,76 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
               </mat-select>
             </mat-form-field>
 
-            <div class="two-cols">
-              <mat-form-field appearance="outline">
-                <mat-label>Coefficient cultural Kc</mat-label>
-                <input matInput type="number" step="0.05" [(ngModel)]="kc" name="kc" required />
-              </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Déficit initial (mm)</mat-label>
-                <input matInput type="number" step="0.5" [(ngModel)]="initial" name="initial" required />
-              </mat-form-field>
+            <div class="mode-switch">
+              <button
+                type="button"
+                class="mode-btn"
+                [class.active]="inputMode() === 'simple'"
+                (click)="inputMode.set('simple')"
+              >
+                <mat-icon>tune</mat-icon>
+                Mode simple (0–10)
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                [class.active]="inputMode() === 'expert'"
+                (click)="inputMode.set('expert')"
+              >
+                <mat-icon>science</mat-icon>
+                Mode exact (expert)
+              </button>
             </div>
+
+            @if (inputMode() === 'simple') {
+              <div class="slider-box">
+                <div class="slider-head">
+                  <label>Densité / activité du verger <span class="muted">(Kc)</span></label>
+                  <span class="slider-badge">{{ kcLevel }}/10 · Kc {{ kc | number : '1.2-2' }}</span>
+                </div>
+                <mat-slider min="1" max="10" step="1" discrete class="full-width">
+                  <input matSliderThumb [(ngModel)]="kcLevel" name="kcLevel" (ngModelChange)="onKcSliderChange($event)" />
+                </mat-slider>
+                <div class="slider-hint">{{ kcDescription() }}</div>
+                <div class="preset-row">
+                  <button type="button" class="preset-chip" (click)="setKcPreset(2)">Jeune (0.49)</button>
+                  <button type="button" class="preset-chip" (click)="setKcPreset(7)">Standard (0.72)</button>
+                  <button type="button" class="preset-chip" (click)="setKcPreset(9)">Dense (0.81)</button>
+                </div>
+              </div>
+
+              <div class="slider-box">
+                <div class="slider-head">
+                  <label>Sécheresse du sol <span class="muted">(Déficit initial)</span></label>
+                  <span class="slider-badge" [class.dry-mid]="drynessLevel >= 4 && drynessLevel < 7" [class.dry-high]="drynessLevel >= 7">
+                    {{ drynessLevel }}/10 · {{ initial | number : '1.0-1' }} mm
+                  </span>
+                </div>
+                <mat-slider min="0" max="10" step="1" discrete class="full-width">
+                  <input matSliderThumb [(ngModel)]="drynessLevel" name="drynessLevel" (ngModelChange)="onDrynessSliderChange($event)" />
+                </mat-slider>
+                <div class="dryness-bar">
+                  <div class="dryness-fill" [style.width.%]="drynessLevel * 10" [class.mid]="drynessLevel >= 4 && drynessLevel < 7" [class.high]="drynessLevel >= 7"></div>
+                </div>
+                <div class="slider-hint">{{ drynessDescription() }}</div>
+                <div class="preset-row">
+                  <button type="button" class="preset-chip" (click)="setDrynessPreset(0)">Sol humide (0 mm)</button>
+                  <button type="button" class="preset-chip" (click)="setDrynessPreset(4)">Moyen (24 mm)</button>
+                  <button type="button" class="preset-chip" (click)="setDrynessPreset(8)">Très sec (48 mm)</button>
+                </div>
+              </div>
+            } @else {
+              <div class="two-cols">
+                <mat-form-field appearance="outline">
+                  <mat-label>Coefficient cultural Kc</mat-label>
+                  <input matInput type="number" step="0.01" min="0.2" max="1.2" [(ngModel)]="kc" name="kc" (ngModelChange)="syncSlidersFromExact()" required />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Déficit initial (mm)</mat-label>
+                  <input matInput type="number" step="0.5" min="0" [(ngModel)]="initial" name="initial" (ngModelChange)="syncSlidersFromExact()" required />
+                </mat-form-field>
+              </div>
+            }
 
             <mat-form-field appearance="outline">
               <mat-label>Jours d'historique météo</mat-label>
@@ -232,6 +294,119 @@ import { ModelInfo, Parcelle, PredictionRecord, PredictionResponse } from '../..
         height: 46px;
         font-size: 0.95rem;
       }
+      .mode-switch {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: #eef4f0;
+        padding: 4px;
+        border-radius: 12px;
+        margin-bottom: 6px;
+      }
+      .mode-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: none;
+        background: transparent;
+        color: var(--os-muted);
+        padding: 8px 10px;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+      }
+      .mode-btn mat-icon {
+        font-size: 17px;
+        width: 17px;
+        height: 17px;
+      }
+      .mode-btn.active {
+        background: #ffffff;
+        color: var(--os-primary);
+        box-shadow: 0 2px 8px rgba(15, 41, 32, 0.08);
+      }
+      .slider-box {
+        background: #f5f9f6;
+        border: 1px solid var(--os-border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 6px;
+      }
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--os-text);
+      }
+      .slider-badge {
+        background: var(--os-accent-soft);
+        color: var(--os-primary);
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .slider-badge.dry-mid {
+        background: var(--os-gold-soft);
+        color: #9a6c16;
+      }
+      .slider-badge.dry-high {
+        background: #fef2f2;
+        color: #b91c1c;
+      }
+      .dryness-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: #e2ebe5;
+        overflow: hidden;
+        margin-top: -6px;
+        margin-bottom: 8px;
+      }
+      .dryness-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #40916c;
+        transition: width 0.2s ease, background 0.2s ease;
+      }
+      .dryness-fill.mid {
+        background: #d4a373;
+      }
+      .dryness-fill.high {
+        background: #dc2626;
+      }
+      .slider-hint {
+        font-size: 0.79rem;
+        color: var(--os-muted);
+        margin-bottom: 8px;
+      }
+      .preset-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .preset-chip {
+        border: 1px solid var(--os-border);
+        background: #ffffff;
+        color: var(--os-primary);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .preset-chip:hover {
+        background: var(--os-accent-soft);
+        border-color: #95d5b2;
+      }
       .hero-result {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -350,6 +525,7 @@ export class PredictionComponent implements OnInit {
   readonly errorMsg = signal<string | null>(null);
 
   readonly displayedColumns = ['date', 'parcelle', 'mm', 'm3', 'model'];
+  readonly inputMode = signal<'simple' | 'expert'>('simple');
 
   selectedParcelleId: number | null = null;
   filterParcelleId: number | null = null;
@@ -357,6 +533,8 @@ export class PredictionComponent implements OnInit {
   kc = 0.7;
   initial = 0.0;
   days = 60;
+  kcLevel = 7;
+  drynessLevel = 0;
 
   ngOnInit(): void {
     const farmerId = this.auth.farmer()?.id;
@@ -385,7 +563,46 @@ export class PredictionComponent implements OnInit {
     const p = this.parcelles().find((x) => x.id === this.selectedParcelleId);
     if (p?.orchardKc) {
       this.kc = p.orchardKc;
+      this.syncSlidersFromExact();
     }
+  }
+
+  onKcSliderChange(level: number): void {
+    this.kcLevel = level;
+    this.kc = Math.round((0.45 + ((level - 1) / 9) * 0.40) * 100) / 100;
+  }
+
+  onDrynessSliderChange(level: number): void {
+    this.drynessLevel = level;
+    this.initial = Math.round(level * 6 * 10) / 10;
+  }
+
+  setKcPreset(level: number): void {
+    this.onKcSliderChange(level);
+  }
+
+  setDrynessPreset(level: number): void {
+    this.onDrynessSliderChange(level);
+  }
+
+  syncSlidersFromExact(): void {
+    const kcClamped = Math.min(0.85, Math.max(0.45, this.kc || 0.7));
+    this.kcLevel = Math.round(1 + ((kcClamped - 0.45) / 0.40) * 9);
+    const initClamped = Math.min(60, Math.max(0, this.initial || 0));
+    this.drynessLevel = Math.round(initClamped / 6);
+  }
+
+  kcDescription(): string {
+    if (this.kcLevel <= 3) return 'Jeune plantation ou faible végétation (besoin réduit).';
+    if (this.kcLevel <= 7) return 'Verger adulte équilibré (valeur standard FAO-56).';
+    return 'Verger dense / pleine production estivale (besoin élevé).';
+  }
+
+  drynessDescription(): string {
+    if (this.drynessLevel <= 1) return 'Sol bien humide (après pluie ou irrigation récente).';
+    if (this.drynessLevel <= 4) return 'Sol légèrement sec (humidité modérée).';
+    if (this.drynessLevel <= 7) return 'Sol sec — arrosage recommandé.';
+    return 'Sol très sec — risque élevé de stress hydrique.';
   }
 
   runPrediction(): void {

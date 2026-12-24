@@ -17,6 +17,7 @@ export class AuthService {
   private readonly _farmer = signal<FarmerProfile | null>(this.loadFarmer());
   readonly farmer = this._farmer.asReadonly();
   readonly isLoggedIn = computed(() => this._farmer() !== null && !!this.getToken());
+  readonly isAdmin = computed(() => this._farmer()?.role === 'ADMIN');
 
   getToken(): string | null {
     return localStorage.getItem(TOKEN_KEY);

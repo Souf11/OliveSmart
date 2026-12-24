@@ -12,7 +12,7 @@ interface NavItem {
   label: string;
   icon: string;
   route: string;
-  section?: string;
+  adminOnly?: boolean;
 }
 
 @Component({
@@ -50,7 +50,7 @@ interface NavItem {
 
           <div class="nav-label">NAVIGATION</div>
           <nav class="nav-list">
-            @for (item of navItems; track item.route) {
+            @for (item of visibleNavItems(); track item.route) {
               <a
                 class="nav-item"
                 [routerLink]="item.route"
@@ -84,7 +84,7 @@ interface NavItem {
                 <div class="avatar">{{ initials() }}</div>
                 <div class="user-info">
                   <div class="user-name">{{ auth.farmer()?.fullName }}</div>
-                  <div class="user-role">Agriculteur · Marrakech</div>
+                  <div class="user-role">{{ auth.isAdmin() ? 'Administrateur' : 'Agriculteur · Marrakech' }}</div>
                 </div>
               </div>
               <button mat-icon-button class="logout-btn" (click)="auth.logout()" title="Déconnexion">
@@ -346,8 +346,12 @@ export class AppComponent {
     { label: 'Carte Marrakech', icon: 'map', route: '/carte' },
     { label: 'Prédiction & Historique', icon: 'water_drop', route: '/prediction' },
     { label: 'Statistiques', icon: 'bar_chart', route: '/analytics' },
-    { label: 'Données météo', icon: 'wb_sunny', route: '/data' },
-    { label: 'Modèles DL', icon: 'psychology', route: '/models' },
-    { label: 'Documents', icon: 'description', route: '/documents' }
+    { label: 'Données météo', icon: 'wb_sunny', route: '/data', adminOnly: true },
+    { label: 'Modèles DL', icon: 'psychology', route: '/models', adminOnly: true },
+    { label: 'Documents', icon: 'description', route: '/documents', adminOnly: true }
   ];
+
+  readonly visibleNavItems = computed(() =>
+    this.navItems.filter((item) => !item.adminOnly || this.auth.isAdmin())
+  );
 }

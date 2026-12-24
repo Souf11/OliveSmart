@@ -81,6 +81,7 @@ public class DataSeeder implements CommandLineRunner {
         seedWeather();
         seedModels();
         seedFarmersAndParcelles();
+        seedAdmin();
     }
 
     private void seedWeather() {
@@ -198,6 +199,7 @@ public class DataSeeder implements CommandLineRunner {
         demo.setPasswordHash(authService.hashPassword("olive123"));
         demo.setPhone("+212 6 61 23 45 67");
         demo.setRegion("Marrakech-Safi");
+        demo.setRole("USER");
         demo.setCreatedAt(LocalDateTime.now());
         demo = farmerRepository.save(demo);
 
@@ -218,6 +220,22 @@ public class DataSeeder implements CommandLineRunner {
             seedPrediction(demo.getId(), p3, 3.15, 3.20, LocalDateTime.now().minusHours(6));
         }
         log.info("Seeding demo : agriculteur ahmed@olivesmart.ma + 3 parcelles à Marrakech.");
+    }
+
+    private void seedAdmin() {
+        if (farmerRepository.existsByEmailIgnoreCase("admin@olivesmart.ma")) {
+            return;
+        }
+        Farmer admin = new Farmer();
+        admin.setFullName("Administrateur OliveSmart");
+        admin.setEmail("admin@olivesmart.ma");
+        admin.setPasswordHash(authService.hashPassword("admin123"));
+        admin.setPhone("+212 5 24 00 00 00");
+        admin.setRegion("Marrakech-Safi");
+        admin.setRole("ADMIN");
+        admin.setCreatedAt(LocalDateTime.now());
+        farmerRepository.save(admin);
+        log.info("Seeding admin : compte admin@olivesmart.ma cree.");
     }
 
     private Parcelle createSeedParcelle(Long farmerId, String name, String location,

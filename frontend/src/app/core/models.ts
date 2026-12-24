@@ -6,6 +6,7 @@ export interface FarmerProfile {
   email: string;
   phone?: string;
   region?: string;
+  role?: string;
 }
 
 export interface AuthResponse {

@@ -76,10 +76,6 @@ import { AuthService } from '../../core/auth.service';
               <div class="hs-val">30 km</div>
               <div class="hs-lbl">Zone Marrakech</div>
             </div>
-            <div>
-              <div class="hs-val">7</div>
-              <div class="hs-lbl">Microservices</div>
-            </div>
           </div>
         </div>
       </section>
@@ -97,13 +93,13 @@ import { AuthService } from '../../core/auth.service';
               <form (ngSubmit)="onLogin()" class="auth-form">
                 <mat-form-field appearance="outline">
                   <mat-label>Adresse email</mat-label>
-                  <mat-icon matPrefix>mail_outline</mat-icon>
+                  <mat-icon matIconSuffix>mail_outline</mat-icon>
                   <input matInput type="email" [(ngModel)]="loginEmail" name="loginEmail" required />
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
                   <mat-label>Mot de passe</mat-label>
-                  <mat-icon matPrefix>lock_outline</mat-icon>
+                  <mat-icon matIconSuffix>lock_outline</mat-icon>
                   <input matInput type="password" [(ngModel)]="loginPassword" name="loginPassword" required />
                 </mat-form-field>
 
@@ -121,13 +117,6 @@ import { AuthService } from '../../core/auth.service';
                     Se connecter
                   }
                 </button>
-
-                <div class="divider"><span>ou</span></div>
-
-                <button mat-stroked-button type="button" class="demo-btn" (click)="fillDemo()">
-                  <mat-icon>auto_awesome</mat-icon>
-                  Remplir le compte démo (Ahmed – Marrakech)
-                </button>
               </form>
             </mat-tab>
 
@@ -135,25 +124,25 @@ import { AuthService } from '../../core/auth.service';
               <form (ngSubmit)="onRegister()" class="auth-form">
                 <mat-form-field appearance="outline">
                   <mat-label>Nom complet</mat-label>
-                  <mat-icon matPrefix>person_outline</mat-icon>
+                  <mat-icon matIconSuffix>person_outline</mat-icon>
                   <input matInput [(ngModel)]="regName" name="regName" required />
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
                   <mat-label>Email</mat-label>
-                  <mat-icon matPrefix>mail_outline</mat-icon>
+                  <mat-icon matIconSuffix>mail_outline</mat-icon>
                   <input matInput type="email" [(ngModel)]="regEmail" name="regEmail" required />
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
                   <mat-label>Mot de passe (min. 6 caractères)</mat-label>
-                  <mat-icon matPrefix>lock_outline</mat-icon>
+                  <mat-icon matIconSuffix>lock_outline</mat-icon>
                   <input matInput type="password" [(ngModel)]="regPassword" name="regPassword" required />
                 </mat-form-field>
 
                 <mat-form-field appearance="outline">
                   <mat-label>Téléphone (optionnel)</mat-label>
-                  <mat-icon matPrefix>phone</mat-icon>
+                  <mat-icon matIconSuffix>phone</mat-icon>
                   <input matInput [(ngModel)]="regPhone" name="regPhone" />
                 </mat-form-field>
 
@@ -277,7 +266,7 @@ import { AuthService } from '../../core/auth.service';
       }
       .hero-stats {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 16px;
         padding-top: 24px;
         border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -323,36 +312,13 @@ import { AuthService } from '../../core/auth.service';
         gap: 12px;
         padding-top: 20px;
       }
-      .auth-form mat-icon[matPrefix] {
+      .auth-form mat-icon[matIconSuffix] {
         color: var(--os-muted);
-        margin-right: 6px;
+        padding-right: 10px;
       }
       .submit-btn {
         height: 46px;
         font-size: 0.95rem;
-      }
-      .divider {
-        display: flex;
-        align-items: center;
-        text-align: center;
-        color: var(--os-muted);
-        font-size: 0.8rem;
-        margin: 4px 0;
-      }
-      .divider::before,
-      .divider::after {
-        content: '';
-        flex: 1;
-        border-bottom: 1px solid var(--os-border);
-      }
-      .divider span {
-        padding: 0 12px;
-      }
-      .demo-btn {
-        height: 42px;
-        color: var(--os-primary-mid) !important;
-        border-color: #b7d7c5 !important;
-        background: #f4faf6 !important;
       }
       .error-box {
         display: flex;
@@ -386,11 +352,6 @@ export class LoginComponent {
 
   readonly loading = signal(false);
   readonly errorMsg = signal<string | null>(null);
-
-  fillDemo(): void {
-    this.loginEmail = 'ahmed@olivesmart.ma';
-    this.loginPassword = 'olive123';
-  }
 
   onLogin(): void {
     this.errorMsg.set(null);

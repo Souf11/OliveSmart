@@ -50,6 +50,7 @@ public class AuthService {
         farmer.setPasswordHash(hashPassword(req.password()));
         farmer.setPhone(req.phone());
         farmer.setRegion(req.region() != null && !req.region().isBlank() ? req.region() : "Marrakech-Safi");
+        farmer.setRole("USER");
         farmer.setCreatedAt(LocalDateTime.now());
         Farmer saved = farmerRepository.save(farmer);
         return new AuthResponse(generateToken(saved), toProfile(saved));
@@ -117,6 +118,7 @@ public class AuthService {
             payload.put("sub", farmer.getId());
             payload.put("email", farmer.getEmail());
             payload.put("name", farmer.getFullName());
+            payload.put("role", farmer.getRole());
             payload.put("exp", Instant.now().getEpochSecond() + TOKEN_TTL_SECONDS);
 
             String h = Base64.getUrlEncoder().withoutPadding()
@@ -147,7 +149,8 @@ public class AuthService {
                 farmer.getFullName(),
                 farmer.getEmail(),
                 farmer.getPhone(),
-                farmer.getRegion()
+                farmer.getRegion(),
+                farmer.getRole()
         );
     }
 }
