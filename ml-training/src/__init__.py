@@ -1,0 +1,1 @@
+"""Chaîne scientifique locale OliveSmart."""

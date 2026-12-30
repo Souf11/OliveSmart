@@ -1,0 +1,8 @@
+[project]
+name = "olivesmart"
+version = "2.0.0"
+requires-python = ">=3.11,<3.14"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

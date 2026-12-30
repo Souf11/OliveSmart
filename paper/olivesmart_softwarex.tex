@@ -1,0 +1,525 @@
+\documentclass[final,3p,times]{elsarticle}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!5},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{orange!60!black},
+  language=Java
+}
+
+\journal{SoftwareX}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{OliveSmart: A real-time precision irrigation platform based on microservices architecture, spatial domain validation, and hybrid deep learning}
+
+\author[inst1]{Soufiane Demnati\corref{cor1}}
+\ead{demnatisoufiane1@gmail.com}
+\author[inst1]{Yousra Ouhajou}
+\ead{ouhajouyousra444@gmail.com}
+\author[inst1]{Abdellah Magha}
+\ead{abdellahMagha1@gmail.com}
+\author[inst1]{\\Oumayma Ouedrhiri}
+\author[inst1]{Mohamed Lachgar}
+
+\cortext[cor1]{Corresponding author.}
+
+\affiliation[inst1]{organization={\'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)},
+            city={Marrakech},
+            country={Morocco}}
+
+\begin{abstract}
+Efficient irrigation management in semi-arid Mediterranean regions such as Marrakech--Haouz (Morocco) is essential for preserving groundwater resources while sustaining olive orchard (\textit{Olea europaea} L.) productivity. This paper presents \textbf{OliveSmart}, an open-source, containerized microservices platform for zone-validated precision irrigation prediction. The platform integrates meteorological data persistence, Haversine-based spatial domain enforcement ($30\text{ km}$ radius centered on Marrakech at $31.6295^\circ\text{ N}, 7.9811^\circ\text{ W}$), FAO-56 water-balance emulation, hybrid machine learning and deep learning inference, GraphQL analytics, JAX-RS model cataloging, and an interactive Angular--Leaflet web dashboard within a unified Spring Boot 3.2.5 and Python FastAPI stack orchestrated by Docker Compose and Jenkins CI/CD. Eight predictive models spanning tabular ensembles (Random Forest, XGBoost, CatBoost), deep sequence networks (LSTM, TCN), and physics-guided residual hybrids are trained on 5,479 daily NASA POWER meteorological records (2010--2024) targeting FAO-56 net irrigation requirements ($\text{mm/day}$), which are converted at the parcel level into $\text{m}^3/\text{day}$ and $\text{L/tree/day}$. The main contribution is the end-to-end software integration of spatial guardrails, reflection-based strategy resolution, and physics-informed residual emulation. On the 2020--2022 validation split, the selected \texttt{hybrid\_xgboost} emulator achieves $\text{MAE} = 0.0303\text{ mm/day}$, $\text{RMSE} = 0.0845\text{ mm/day}$, and $R^2 = 0.9985$. On the held-out 2023--2024 test set, it attains $\text{MAE} = 0.0368\text{ mm/day}$, $\text{RMSE} = 0.1642\text{ mm/day}$, $R^2 = 0.9932$, $\text{WAPE} = 1.19\%$, and $92.07\%$ empirical coverage for its calibrated $90\%$ prediction interval.
+\end{abstract}
+
+\begin{keyword}
+Precision irrigation \sep Microservices \sep Deep learning \sep FAO-56 \sep Hybrid modeling \sep Spatial domain validation \sep Spring Boot \sep Olive orchards
+\end{keyword}
+
+\end{frontmatter}
+
+\section*{Metadata}
+\begin{table}[H]
+\centering
+\caption{Code metadata}
+\label{tab:metadata}
+\footnotesize
+\begin{tabular}{@{}p{0.8cm}p{5.2cm}p{8.8cm}@{}}
+\toprule
+Nr. & Code metadata description & Please fill in this column \\
+\midrule
+C1 & Current code version & v1.0.0 \\
+C2 & Permanent link to code/repository used for this code version & \url{https://github.com/Souf11/OliveSmart} \\
+C3 & Permanent link to Reproducible Capsule & N/A \\
+C4 & Legal Code License & MIT License \\
+C5 & Code versioning system used & Git \\
+C6 & Software code languages, tools, and services used & Java 17, Python 3.12, TypeScript, Spring Boot 3.2.5, Spring Cloud 2023.0.3 (Eureka, Gateway, OpenFeign), WebClient, Spring for GraphQL, JAX-RS (Jersey), FastAPI, PyTorch, XGBoost, CatBoost, Angular 17, Angular Material, Leaflet, MySQL 8.0, Docker, Jenkins \\
+C7 & Compilation requirements, operating environments \& dependencies & Docker \& Docker Compose, JDK 17+, Maven 3.9+, Python 3.12+, Node.js 18+, pre-trained OliveSmart model directory; Linux, Windows, or macOS \\
+C8 & If available Link to developer documentation/manual & \url{https://github.com/Souf11/OliveSmart/blob/main/README.md} \\
+C9 & Support email for questions & \texttt{demnatisoufiane1@gmail.com}, \texttt{ouhajouyousra444@gmail.com}, \texttt{abdellahMagha1@gmail.com} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Motivation and significance}
+Agricultural water scarcity in arid and semi-arid Mediterranean basins creates acute tension between groundwater conservation and crop yield stability \cite{allen1998fao56,pereira2015fao}. In regions such as Marrakech--Haouz (Morocco), olive orchards (\textit{Olea europaea} L.) are frequently irrigated using fixed calendar schedules or empirical grower heuristics, resulting in over-irrigation during mild periods and water stress during peak evaporative demand \cite{navarro2020smart}.
+
+The FAO-56 Penman--Monteith methodology \cite{allen1998fao56} provides a standardized physical framework to compute daily reference evapotranspiration ($ET_0$), crop evapotranspiration ($ET_c = K_c \cdot ET_0$), and daily soil-water depletion balance. However, translating analytical agronomic formulas into multi-farmer operational software introduces substantial engineering challenges: managing persistent parcel inventories, enforcing geographical validity so locally trained models are not silently extrapolated outside their training climate, tracking historical predictions per parcel, and exposing low-latency inference APIs \cite{kamienski2019swamp}.
+
+Parallel advances in machine learning (ML) and deep learning (DL)---including tree ensembles such as Random Forest, XGBoost \cite{chen2016xgboost}, and CatBoost \cite{prokhorenkova2018catboost}, as well as sequence architectures such as Long Short-Term Memory (LSTM) networks \cite{hochreiter1997lstm} and Temporal Convolutional Networks (TCNs) \cite{bai2018tcn}---enable data-driven emulation of complex nonlinear agro-meteorological dynamics \cite{ferreira2019et0}. Nevertheless, purely black-box regressors often suffer from higher prediction variance and lack physical consistency compared to physics-guided residual hybrids that learn corrections over an analytical baseline \cite{karpatne2017theory,willard2022integrating}.
+
+Existing precision-agriculture contributions typically focus either on offline model benchmarking \cite{ferreira2019et0} or on IoT telemetry ingestion \cite{kamienski2019swamp}, leaving a gap in integrated, reproducible software platforms that unite spatial domain guardrails, hybrid DL inference, polyglot microservices, and farmer-facing decision support. Furthermore, a common methodological pitfall in agricultural ML software is allowing inference on arbitrary geographical coordinates without verifying domain membership.
+
+In this context, \textbf{OliveSmart} is positioned as a software integration contribution whose objective is to connect meteorological persistence, Haversine spatial validation, hybrid deep learning inference, runtime strategy resolution, GraphQL/JAX-RS analytics, and interactive GIS visualization within a single containerized stack.
+
+The main contributions of this work are:
+\begin{itemize}
+    \item A fully containerized polyglot microservices architecture combining six Spring Boot 3.2.5 services (Eureka discovery, Spring Cloud Gateway, JPA/MySQL data service, reflection-based prediction service, GraphQL analytics service, and JAX-RS/Jersey catalog service), a Python FastAPI ML inference sidecar, an Angular 17 Material/Leaflet frontend, and a Jenkins CI/CD pipeline.
+    \item Explicit server-side spatial domain enforcement restricting inference to the validated Marrakech--Haouz training perimeter ($30\text{ km}$ radius around $31.6295^\circ\text{ N}, 7.9811^\circ\text{ W}$), preventing silent out-of-distribution extrapolation.
+    \item A dynamic strategy-resolution mechanism in \texttt{prediction-service} using Java reflection and custom \texttt{@Family} annotations to select among tabular, neural, and hybrid model families at runtime in accordance with the Open--Closed Principle.
+    \item A comparative suite of eight trained irrigation emulators evaluated on 5,479 daily NASA POWER records (2010--2024), complete with calibrated $90\%$ prediction intervals and parcel-level volumetric conversions ($\text{mm/day} \rightarrow \text{m}^3/\text{day}$ and $\text{L/tree/day}$).
+\end{itemize}
+
+\section{Software description}
+
+\subsection{Software architecture}
+
+\subsubsection{Microservices design}
+OliveSmart separates data ingestion, persistence and spatial validation, infrastructure and discovery, orchestration and analytics, AI/ML inference, CI/CD and monitoring, and presentation across ten containerized components orchestrated via Docker Compose. Fig.~\ref{fig:architecture} illustrates the layered architecture and inter-service communication flows, while Table~\ref{tab:services} summarizes each component's port, role, and technology stack.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/olivesmart_architecture.png}
+\caption{Overall layered microservices architecture of the OliveSmart platform, showing data source, persistence and spatial validation, infrastructure and discovery, orchestration and analytics, AI/ML inference, CI/CD and monitoring, and Angular presentation layers.}
+\label{fig:architecture}
+\end{figure}
+
+Each layer fulfills a distinct architectural responsibility:
+\begin{itemize}
+    \item \textbf{Infrastructure and Discovery Layer}: \texttt{eureka-server} (port 8761) provides dynamic service registration and health-status tracking for all Java microservices. \texttt{api-gateway} (port 8080) acts as the unified ingress point, resolving logical service names via \texttt{lb://} routes and enforcing centralized CORS policies. Persistent relational state is stored in MySQL 8.0 (host port 3307), while pre-trained model binaries (\texttt{.pkl}, \texttt{.pt}) and evaluation reports (\texttt{run.json}) are mounted read-only at \texttt{/opt/OliveSmart}.
+    \item \textbf{Persistence and Spatial Layer}: \texttt{data-service} (port 8081) manages Spring Data JPA/Hibernate entities for farmers, orchard parcels, daily meteorological records, model metadata, and prediction histories. It handles JSON Web Token (JWT) authentication, seeds the 5,479-day weather dataset on first boot, and exposes Haversine-based spatial validation (\texttt{ZoneValidationService}).
+    \item \textbf{Orchestration and Analytics Layer}: \texttt{prediction-service} (port 8082) orchestrates irrigation forecasting by validating parcel coordinates via OpenFeign against \texttt{data-service}, resolving the appropriate model strategy via reflection, invoking \texttt{ml-model-service} asynchronously via reactive \texttt{WebClient}, and persisting results. \texttt{analytics-service} (port 8083) provides both REST overviews and a Spring for GraphQL schema (\texttt{/api/graphql}) for flexible querying of historical demand and model metrics. \texttt{jersey-service} (port 8084) exposes a JAX-RS catalog (\texttt{/api/catalog/**}) using \texttt{ResourceConfig} and custom \texttt{ExceptionMapper} handlers.
+    \item \textbf{AI/ML Layer (OliveSmart Intelligence)}: \texttt{ml-model-service} (port 8000) is a Python 3.12 FastAPI sidecar running under Uvicorn. It loads the serialized scikit-learn, XGBoost, CatBoost, and PyTorch (CPU) artifacts at startup and serves low-latency predictions alongside validation metrics.
+    \item \textbf{CI/CD, Monitoring, and Presentation Layers}: \texttt{jenkins} (port 8090) automates Maven compilation, unit testing, Python bytecode checks, and Docker stack verification, complemented by Prometheus/Grafana provisioning in \texttt{monitoring/}. The Angular 17 \texttt{frontend} (port 4200, served by Nginx) proxies \texttt{/api/**} traffic to \texttt{api-gateway} and enforces route guards and JWT attachment.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Microservices and infrastructure components in the OliveSmart Docker Compose stack.}
+\label{tab:services}
+\footnotesize
+\begin{tabular}{@{}llp{9.5cm}@{}}
+\toprule
+Service & Port & Role and key technologies \\
+\midrule
+\texttt{eureka-server} & 8761 & Service registry (Spring Cloud Netflix Eureka) \\
+\texttt{api-gateway} & 8080 & Unified entry point (Spring Cloud Gateway, \texttt{lb://} routing, CORS) \\
+\texttt{data-service} & 8081 & Persistence, JWT auth, Haversine zone validation, CSV seeding (JPA/Hibernate, Swagger) \\
+\texttt{prediction-service} & 8082 & Orchestration via reflection (\texttt{@Family}), OpenFeign, reactive \texttt{WebClient}, Swagger \\
+\texttt{analytics-service} & 8083 & Analytical queries (Spring for GraphQL \texttt{/api/graphql}, GraphiQL, REST) \\
+\texttt{jersey-service} & 8084 & Model catalog \& studied-zone metadata (JAX-RS / Jersey \texttt{@Path}, \texttt{ResourceConfig}) \\
+\texttt{ml-model-service} & 8000 & ML/DL inference sidecar (Python 3.12, FastAPI, PyTorch, XGBoost, CatBoost) \\
+\texttt{frontend} & 4200 & Web dashboard (Angular 17 standalone, Angular Material, Leaflet, Nginx) \\
+\texttt{mysql} & 3307 & Relational database (MySQL 8.0, persistent volume \texttt{mysql-data}) \\
+\texttt{jenkins} & 8090 & CI/CD automation (\texttt{jenkins/lts-jdk17}, Docker CLI, Compose, Maven 3.9.9) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Marrakech NASA POWER meteorological dataset}
+The platform is trained and evaluated on 5,479 daily meteorological records spanning 2010-01-01 to 2024-12-31 for an olive orchard near Marrakech, Morocco, obtained from the NASA POWER agroclimatology archive \cite{nasapower}. Raw observations contain zero missing values across seven primary variables: maximum temperature (\texttt{tmax}, $^\circ$C), minimum temperature (\texttt{tmin}, $^\circ$C), dew-point temperature (\texttt{dew}, $^\circ$C), wind speed (\texttt{wind}, m/s), solar radiation (\texttt{solar}, MJ/m$^2$/day), precipitation (\texttt{rain}, mm/day), and surface pressure (\texttt{pressure}, kPa). Table~\ref{tab:dataset} shows representative rows from the processed dataset (\texttt{daily.csv}), and Fig.~\ref{fig:distributions} illustrates the empirical distributions of the meteorological variables.
+
+\begin{table}[H]
+\centering
+\caption{Sample daily records from the Marrakech NASA POWER dataset (\texttt{daily.csv}).}
+\label{tab:dataset}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Date & \texttt{tmax} & \texttt{tmin} & \texttt{solar} & \texttt{rain} & \texttt{et0} & \texttt{irrigation\_fao\_mm} \\
+\midrule
+2010-01-01 & 16.72 & 5.40 & 13.85 & 0.14 & 1.87 & 0.00 \\
+2010-01-02 & 22.65 & 5.52 & 14.44 & 0.00 & 2.76 & 0.00 \\
+2010-01-03 & 23.52 & 7.80 & 12.46 & 0.00 & 3.14 & 0.00 \\
+2010-01-04 & 18.46 & 7.99 & 13.62 & 1.67 & 2.94 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/distributions.png}
+\caption{Empirical distributions of meteorological inputs and FAO-56 water-balance variables across the 5,479-day Marrakech dataset.}
+\label{fig:distributions}
+\end{figure}
+
+\subsubsection{Target formulation and evaluation protocol}
+For each day $t$, reference evapotranspiration $ET_{0,t}$ ($\text{mm/day}$) is computed via the FAO-56 Penman--Monteith equation \cite{allen1998fao56}:
+\begin{equation}
+ET_{0,t} = \frac{0.408\,\Delta (R_n - G) + \gamma \frac{900}{T_{\text{mean}} + 273} u_2 (e_s - e_a)}{\Delta + \gamma (1 + 0.34\,u_2)},
+\end{equation}
+where $\Delta$ is the slope of the saturation vapor pressure curve, $R_n$ is net radiation, $G$ is soil heat flux, $\gamma$ is the psychrometric constant, $T_{\text{mean}}$ is mean daily air temperature, $u_2$ is wind speed at $2\text{ m}$ height, and $(e_s - e_a)$ is the vapor pressure deficit. Crop evapotranspiration is then derived as $ET_{c,t} = K_c \cdot ET_{0,t}$ using the olive crop coefficient $K_c = 0.70$.
+
+Starting from initial root-zone soil-water depletion $D_t = \texttt{depletion\_start}$, the daily water balance tracks effective precipitation $P_t$, crop demand $ET_{c,t}$, and deep drainage $DR_t$ to compute the net daily irrigation target $\hat{y}^{\text{FAO}}_t = \texttt{irrigation\_fao\_mm}$ ($\text{mm/day}$), updating end-of-day depletion as:
+\begin{equation}
+D_{t+1} = \max\bigl(0,\, D_t + ET_{c,t} - P_t - \hat{y}^{\text{FAO}}_t + DR_t\bigr).
+\end{equation}
+
+The 15-year series is split chronologically to preserve strict temporal causality: year 2010 initializes the soil water balance, 2011--2019 serves as the training split, 2020--2022 serves as the validation split for hyperparameter tuning and model selection, and 2023--2024 is held out as the final test set. Because $\hat{y}^{\text{FAO}}_t$ is derived from FAO-56 rather than field lysimeter measurements, reported errors measure \emph{emulator fidelity} to the analytical water balance rather than ground-truth field irrigation volumes.
+
+\subsubsection{Evaluation metrics}
+Model accuracy is quantified using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), coefficient of determination ($R^2$), Weighted Absolute Percentage Error (WAPE), and mean Bias:
+\begin{equation}
+\text{MAE} = \frac{1}{N}\sum_{i=1}^{N} |y_i - \hat{y}_i|, \quad
+\text{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^{N} (y_i - \hat{y}_i)^2}, \quad
+R^2 = 1 - \frac{\sum_{i=1}^{N}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{N}(y_i - \bar{y})^2},
+\end{equation}
+\begin{equation}
+\text{WAPE} = 100 \times \frac{\sum_{i=1}^{N} |y_i - \hat{y}_i|}{\sum_{i=1}^{N} |y_i|}, \quad
+\text{Bias} = \frac{1}{N}\sum_{i=1}^{N} (\hat{y}_i - y_i).
+\end{equation}
+Uncertainty calibration is assessed via the empirical coverage of a symmetric $90\%$ prediction interval $\hat{y}_i \pm r_{90}$ evaluated on the held-out test set.
+
+\subsection{Software functionalities}
+
+\subsubsection{Preprocessing and feature engineering}
+From the seven raw meteorological channels, the causal preprocessing pipeline constructs 14 features summarized in Table~\ref{tab:feature_defs}, ensuring no future leakage across rolling windows.
+
+\begin{table}[H]
+\centering
+\caption{Engineered causal input features used by the OliveSmart ML/DL models.}
+\label{tab:feature_defs}
+\footnotesize
+\begin{tabular}{@{}llp{7.8cm}@{}}
+\toprule
+Feature & Unit / Type & Description \\
+\midrule
+\texttt{et0}, \texttt{etc} & mm/day & FAO-56 reference and crop evapotranspiration ($K_c = 0.70$) \\
+\texttt{depletion\_start} & mm & Root-zone soil water depletion at start of day $t$ \\
+\texttt{tmax}, \texttt{tmin}, \texttt{dew} & $^\circ$C & Daily max, min, and dew-point air temperatures \\
+\texttt{wind}, \texttt{solar}, \texttt{pressure} & m/s, MJ/m$^2$/d, kPa & Daily wind speed, solar radiation, surface pressure \\
+\texttt{rain}, \texttt{rain7} & mm & Daily precipitation and 7-day causal rolling sum \\
+\texttt{temperature7} & $^\circ$C & 7-day causal rolling mean of maximum temperature \\
+\texttt{season\_sin}, \texttt{season\_cos} & $[-1, 1]$ & Cyclical day-of-year encodings ($\sin/\cos(2\pi \cdot \text{doy}/365.25)$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Prediction models and reflection-based strategy resolution}
+OliveSmart benchmarks eight models across three families served by \texttt{ml-model-service} (hyperparameters summarized in Table~\ref{tab:hyperparams}):
+\begin{itemize}
+    \item \textbf{Tabular baselines}: Random Forest, XGBoost, and CatBoost trained directly on daily meteorological and soil-depletion features.
+    \item \textbf{Neural sequence models}: A 2-layer LSTM (sequence length 28, width 48) and a 3-level dilated causal TCN (sequence length 14, width 16), trained in PyTorch with batch size 128, up to 45 epochs, and early stopping (patience 7).
+    \item \textbf{Physics-guided residual hybrids}: \texttt{hybrid\_random\_forest}, \texttt{hybrid\_xgboost}, and \texttt{hybrid\_catboost}, which learn the residual correction $\Delta_t = y_t - \hat{y}^{\text{base}}_t$ over the analytical water-balance estimate and reconstruct $\hat{y}_t = \hat{y}^{\text{base}}_t + \hat{\Delta}_t$.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Trained model architectures and tuned hyperparameters (\texttt{run.json}).}
+\label{tab:hyperparams}
+\footnotesize
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+Model & Tuned configuration \\
+\midrule
+\texttt{random\_forest} & \texttt{n\_estimators=200}, \texttt{max\_depth=9}, \texttt{min\_samples\_leaf=5} \\
+\texttt{xgboost} & \texttt{n\_estimators=200}, \texttt{max\_depth=9}, \texttt{learning\_rate=0.0754} \\
+\texttt{catboost} & \texttt{iterations=350}, \texttt{depth=9}, \texttt{learning\_rate=0.1693} \\
+\texttt{lstm} & 2 layers, width 48, seq. len. 28, \texttt{lr=0.00284}, batch 128, patience 7 \\
+\texttt{tcn} & 3 levels, width 16, seq. len. 14, \texttt{lr=0.00188}, batch 128, patience 7 \\
+\texttt{hybrid\_random\_forest} & \texttt{n\_estimators=200}, \texttt{max\_depth=9}, \texttt{min\_samples\_leaf=5} \\
+\texttt{hybrid\_xgboost} & \texttt{n\_estimators=200}, \texttt{max\_depth=9}, \texttt{learning\_rate=0.0754} \\
+\texttt{hybrid\_catboost} & \texttt{iterations=100}, \texttt{depth=6}, \texttt{learning\_rate=0.1565} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inside \texttt{prediction-service}, \texttt{StrategyResolver} discovers Spring beans implementing \texttt{PredictionStrategy} annotated with \texttt{@Family} (\texttt{tabular}, \texttt{neural}, \texttt{hybrid}) and invokes \texttt{evaluate} dynamically via Java reflection. This adheres to the Open--Closed Principle: adding a new model family requires only introducing a new annotated strategy bean without modifying orchestration controllers.
+
+\subsubsection{Spatial domain enforcement and volumetric conversion}
+Before any prediction is executed, \texttt{data-service} (\texttt{ZoneValidationService}) verifies that the parcel's coordinates $(\text{lat}, \text{lon})$ lie within the $30\text{ km}$ Marrakech--Haouz training perimeter ($31.6295^\circ\text{ N}, 7.9811^\circ\text{ W}$) using the Haversine distance:
+\begin{lstlisting}[caption={Haversine spatial check in \texttt{ZoneValidationService} (\texttt{data-service}).}]
+double distanceKm = Math.round(haversineKm(
+    CENTER_LAT, CENTER_LON, lat, lon) * 100.0) / 100.0;
+boolean inZone = distanceKm <= RADIUS_KM;
+\end{lstlisting}
+In \texttt{prediction-service} (\texttt{PredictionController}), out-of-zone coordinates are rejected prior to invoking any ML strategy:
+\begin{lstlisting}[caption={Pre-inference domain guardrail in \texttt{PredictionController}.}]
+ZoneValidationDto zoneCheck =
+    dataServiceClient.validateLocation(lat, lon);
+if (!zoneCheck.inStudiedZone()) {
+    throw new IllegalArgumentException(zoneCheck.message()
+        + " " + zoneCheck.generalizationWarning());
+}
+\end{lstlisting}
+For valid parcels, the predicted net irrigation depth $I_{\text{mm}}$ ($\text{mm/day}$) is converted into parcel-level volume $V_{\text{parcel}} = I_{\text{mm}} \times \text{area}_{\text{ha}} \times 10$ ($\text{m}^3/\text{day}$) and per-tree demand $V_{\text{tree}} = (V_{\text{parcel}} \times 1000) / N_{\text{trees}}$ ($\text{L/tree/day}$).
+
+\subsubsection{API surface and CI/CD automation}
+Table~\ref{tab:endpoints} summarizes the main REST, GraphQL, and JAX-RS endpoints exposed through \texttt{api-gateway} and \texttt{ml-model-service}. Automated builds and tests are managed by a containerized Jenkins controller (\texttt{olivesmart-jenkins}, port 8090) running a parallel multi-stage \texttt{Jenkinsfile}: \texttt{Checkout}, \texttt{Pre-integration Tests} (three parallel branches for \texttt{Backend Unit Tests} via \texttt{mvn -B test}, \texttt{ML Service Check}, and \texttt{Frontend Check}), \texttt{Build Microservices} (eight parallel branches covering \texttt{eureka-server}, \texttt{api-gateway}, \texttt{data-service}, \texttt{prediction-service}, \texttt{analytics-service}, \texttt{jersey-service}, \texttt{ml-model-service}, and \texttt{frontend}), and \texttt{Deploy \& Verify}.
+
+\begin{table}[H]
+\centering
+\caption{Principal REST, GraphQL, and JAX-RS endpoints in OliveSmart.}
+\label{tab:endpoints}
+\footnotesize
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+Method & Path & Description \\
+\midrule
+\texttt{GET} & \texttt{/api/data/weather?limit=100} & Historical meteorological records (NASA POWER) \\
+\texttt{GET} & \texttt{/api/data/stats} & Platform counters (weather records, predictions, models) \\
+\texttt{GET} & \texttt{/api/data/models} & Model catalog and validation metrics \\
+\texttt{POST} & \texttt{/api/predict} & Zone-validated net irrigation prediction ($\text{mm/day}$, $\text{m}^3/\text{day}$) \\
+\texttt{GET} & \texttt{/api/predict/strategies} & Strategies discovered via reflection (\texttt{@Family}) \\
+\texttt{POST} & \texttt{/api/graphql} & GraphQL endpoint (\texttt{analytics-service}) \\
+\texttt{GET} & \texttt{/api/catalog/models} & JAX-RS model catalog (\texttt{jersey-service}) \\
+\texttt{GET} & \texttt{/health}, \texttt{/metrics} & FastAPI ML sidecar health and \texttt{run.json} metrics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Illustrative examples}
+
+\subsection{Operational deployment and web interface}
+To deploy the full stack locally, \texttt{OLIVESMART\_HOST\_PATH} is configured in \texttt{.env} to point to the pre-trained model and data directory, followed by \texttt{docker compose up -d --build}. On first startup, \texttt{data-service} seeds the 5,479 NASA POWER records, model validation metrics, a demonstration farmer account (\texttt{ahmed@olivesmart.ma}), and three Marrakech parcels (\textit{Verger Menara}, \textit{Domaine Tensift}, and \textit{Oliveraie Loudaya}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_dashboard.png}
+    \caption{Main dashboard (\texttt{/dashboard}) displaying KPI cards and operational status.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_dashboard_charts.png}
+    \caption{Dashboard irrigation evolution chart and recent parcel predictions.}
+\end{subfigure}
+\\[0.35cm]
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_prediction.png}
+    \caption{Irrigation prediction view (\texttt{/prediction}) showing \texttt{HybridPredictionStrategy} output.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_prediction_history.png}
+    \caption{Prediction details and filterable per-parcel history table.}
+\end{subfigure}
+\caption{Live screenshots of the OliveSmart Angular 17 dashboard and prediction workflows captured from the running Docker Compose stack.}
+\label{fig:ui_screens_1}
+\end{figure}
+
+Fig.~\ref{fig:ui_screens_1} illustrates the main KPI dashboard and evolution charts (Fig.~\ref{fig:ui_screens_1}(a)--(b)) alongside the parcel-level irrigation prediction workflow and history table for \textit{Oliveraie Loudaya} (Fig.~\ref{fig:ui_screens_1}(c)--(d)). Fig.~\ref{fig:ui_screens_2} shows parcel registration with interactive coordinate selection (\texttt{/parcelles}), the $30\text{ km}$ Marrakech validity perimeter on \texttt{/carte}, and the GraphQL-backed analytics and model comparison views (\texttt{/analytics}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_parcelles.png}
+    \caption{Orchard parcel management (\texttt{/parcelles}) with Leaflet picker and registered farms.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_carte.png}
+    \caption{Studied-zone map (\texttt{/carte}) showing the $30\text{ km}$ Marrakech perimeter and markers.}
+\end{subfigure}
+\\[0.35cm]
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_analytics.png}
+    \caption{Analytics overview (\texttt{/analytics}) displaying per-parcel recommended irrigation volumes.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/ui_analytics_table.png}
+    \caption{GraphQL-backed model performance comparison table on \texttt{/analytics}.}
+\end{subfigure}
+\caption{Live screenshots of parcel management, GIS spatial domain visualization, and GraphQL analytics in OliveSmart.}
+\label{fig:ui_screens_2}
+\end{figure}
+
+\subsection{Validation and test performance}
+Table~\ref{tab:validation} reports validation performance (2020--2022) across all eight trained models alongside the analytical FAO-56 target baseline. Standalone tabular models achieve $R^2$ between $0.8705$ and $0.8895$ ($\text{MAE} \approx 0.40\text{--}0.43\text{ mm/day}$), whereas deep sequence architectures capture temporal soil-moisture carryover substantially better, with LSTM reaching $\text{MAE} = 0.1730\text{ mm/day}$ and $R^2 = 0.9696$.
+
+\begin{table}[H]
+\centering
+\caption{Validation performance (2020--2022) across all OliveSmart models.}
+\label{tab:validation}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & MAE & RMSE & $R^2$ & WAPE (\%) & Bias & Fit (s) \\
+\midrule
+FAO-56 (target) & 0.0000 & 0.0000 & 1.0000 & 0.00 & 0.0000 & 0.00 \\
+\texttt{random\_forest} & 0.4266 & 0.7633 & 0.8816 & 14.82 & -0.0527 & 0.58 \\
+\texttt{xgboost} & 0.4144 & 0.7983 & 0.8705 & 14.39 & -0.0504 & 0.55 \\
+\texttt{catboost} & 0.4012 & 0.7373 & 0.8895 & 13.93 & -0.0090 & 3.07 \\
+\texttt{lstm} & 0.1730 & 0.3867 & 0.9696 & 6.01 & -0.0255 & 3.99 \\
+\texttt{tcn} & 0.3044 & 0.5470 & 0.9392 & 10.57 & -0.0757 & 4.33 \\
+\texttt{hybrid\_random\_forest} & 0.0388 & 0.1076 & 0.9976 & 1.35 & -0.0058 & 0.64 \\
+\textbf{\texttt{hybrid\_xgboost}} & \textbf{0.0303} & \textbf{0.0845} & \textbf{0.9985} & \textbf{1.05} & \textbf{-0.0039} & \textbf{0.54} \\
+\texttt{hybrid\_catboost} & 0.0460 & 0.0772 & 0.9988 & 1.60 & 0.0082 & 0.20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Physics-guided residual hybridization reduces MAE by an order of magnitude across all three tree ensembles. Selected on validation, \texttt{hybrid\_xgboost} attains $\text{MAE} = 0.0303\text{ mm/day}$, $\text{RMSE} = 0.0845\text{ mm/day}$, $R^2 = 0.9985$, and $\text{WAPE} = 1.05\%$ with $0.54\text{ s}$ fit time ($4.20\text{ s}$ tuning). On the held-out 2023--2024 test set, it maintains $\text{MAE} = 0.0368\text{ mm/day}$, $\text{RMSE} = 0.1642\text{ mm/day}$, $R^2 = 0.9932$, $\text{WAPE} = 1.19\%$, $\text{Bias} = 0.0018\text{ mm/day}$, and $92.07\%$ empirical coverage for its $90\%$ prediction interval (radius $r_{90} = 0.0827\text{ mm/day}$). Fig.~\ref{fig:ml_perf} illustrates validation and test predictions, while Fig.~\ref{fig:dl_loss} shows the LSTM and TCN training/validation loss convergence.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/validation.png}
+    \caption{Validation split (2020--2022) model comparison.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/test.png}
+    \caption{Held-out test split (2023--2024) predictions with $90\%$ interval.}
+\end{subfigure}
+\caption{Validation and held-out test performance of the OliveSmart irrigation emulators.}
+\label{fig:ml_perf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/lstm_loss.png}
+    \caption{LSTM training and validation loss curve.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/tcn_loss.png}
+    \caption{TCN training and validation loss curve.}
+\end{subfigure}
+\caption{Convergence behavior of the PyTorch deep sequence models during training.}
+\label{fig:dl_loss}
+\end{figure}
+
+\subsection{Feature importance and interpretability}
+Permutation MAE-importance and SHAP analyses (Table~\ref{tab:features} and Fig.~\ref{fig:interp}) confirm physical consistency: reference evapotranspiration (\texttt{et0}, $1.2249$), initial soil depletion (\texttt{depletion\_start}, $1.0516$), and daily rainfall (\texttt{rain}, $0.3868$) are the primary drivers of predicted net irrigation, followed by solar radiation (\texttt{solar}, $0.0092$) and maximum temperature (\texttt{tmax}, $0.0057$).
+
+\begin{table}[H]
+\centering
+\caption{Top meteorological and water-balance features ranked by MAE permutation importance.}
+\label{tab:features}
+\footnotesize
+\begin{tabular}{@{}lrlr@{}}
+\toprule
+Feature & Importance (MAE) & Feature & Importance (MAE) \\
+\midrule
+\texttt{et0} & 1.2249 & \texttt{wind} & 0.0021 \\
+\texttt{depletion\_start} & 1.0516 & \texttt{temperature7} & 0.0011 \\
+\texttt{rain} & 0.3868 & \texttt{pressure} & 0.0009 \\
+\texttt{solar} & 0.0092 & \texttt{tmin} & 0.0009 \\
+\texttt{tmax} & 0.0057 & \texttt{season\_cos} & 0.0009 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/shap.png}
+    \caption{SHAP feature impact summary for \texttt{hybrid\_xgboost}.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \includegraphics[width=\textwidth]{figures/correlations.png}
+    \caption{Correlation matrix of meteorological and water-balance variables.}
+\end{subfigure}
+\caption{Interpretability and exploratory correlation analysis of the Marrakech NASA POWER dataset.}
+\label{fig:interp}
+\end{figure}
+
+\subsection{Deployment and CI/CD verification}
+All ten containers (MySQL 8.0, six Spring Boot services, FastAPI ML sidecar, Angular/Nginx frontend, and Jenkins) were built and verified on Docker Desktop (WSL2). All gateway routes (\texttt{/api/data/stats}, \texttt{/api/predict/strategies}, \texttt{/api/catalog/models}), Eureka service discovery, Swagger/GraphiQL UIs, and FastAPI \texttt{/health} returned HTTP \texttt{200 OK}. In Jenkins, pipeline build \texttt{\#3} (Fig.~\ref{fig:jenkins}) completed all sequential and parallel stages—including the 3 pre-integration checks and all 8 microservice build branches—in $24\text{ s}$ with status \texttt{SUCCESS}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/ci_jenkins_stages.png}
+\caption{Jenkins Pipeline Graph View for OliveSmart Build \texttt{\#3}, showing parallel pre-integration tests and parallel build stages across all eight microservices.}
+\label{fig:jenkins}
+\end{figure}
+
+\section{Impact}
+OliveSmart delivers a reproducible software reference for precision irrigation that bridges agro-meteorological physics and enterprise microservices engineering:
+\begin{itemize}
+    \item \textbf{Guardrails against silent extrapolation}: Coupling ML inference with Haversine spatial validation establishes a practical pattern for preventing out-of-domain predictions in agricultural decision-support tools.
+    \item \textbf{Modular research-to-production workflow}: Isolating Python ML/DL artifacts in a FastAPI sidecar behind reflection-based Java strategies allows researchers to benchmark tabular, neural, and hybrid models side by side without modifying application-tier code.
+    \item \textbf{Actionable farm-level outputs}: Translating net irrigation depth ($\text{mm/day}$) into parcel volumes ($\text{m}^3/\text{day}$) and per-tree rations ($\text{L/tree/day}$) with persistent history supports day-to-day orchard management.
+\end{itemize}
+
+Two primary limitations define the current scope. First, all models are trained on FAO-56 derived targets rather than independently measured field irrigation volumes (e.g., lysimeters or flow meters), so outputs must be treated as water-balance emulator estimates pending field-trial calibration. Second, the current calibration covers a single $30\text{ km}$ semi-arid zone around Marrakech. Future work will extend the platform with multi-region training zones, real-time IoT soil-moisture sensor ingestion, and uncertainty-aware irrigation scheduling.
+
+\section{Conclusions}
+This paper presented OliveSmart, a containerized microservices platform for zone-validated olive orchard irrigation prediction built on Spring Boot 3.2.5, Spring Cloud, GraphQL, JAX-RS, Python FastAPI, Angular 17, MySQL 8.0, and Jenkins CI/CD. Evaluated on 5,479 daily NASA POWER records for Marrakech (2010--2024), the selected physics-guided \texttt{hybrid\_xgboost} emulator achieves $\text{MAE} = 0.0303\text{ mm/day}$ ($R^2 = 0.9985$) on validation and $\text{MAE} = 0.0368\text{ mm/day}$ ($R^2 = 0.9932$) with $92.07\%$ empirical interval coverage on the 2023--2024 test set. The platform provides an extensible, reproducible foundation for precision agriculture decision support.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Soufiane Demnati}: Conceptualization, Methodology, Software, Data curation, Investigation, Visualization, Writing -- original draft.
+\textbf{Yousra Ouhajou}: Conceptualization, Methodology, Software, Data curation, Investigation, Writing -- original draft.
+\textbf{Abdellah Magha}: Conceptualization, Methodology, Software, Data curation, Investigation, Writing -- original draft.
+\textbf{Oumayma Ouedrhiri}: Supervision, Validation, Methodology, Investigation, Writing -- review \& editing.
+\textbf{Mohamed Lachgar}: Supervision, Validation, Methodology, Visualization, Formal analysis, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Acknowledgements}
+We express our sincere gratitude to our supervisors, Dr. Mohamed Lachgar and Dr. Oumayma Ouedrhiri, for their valuable guidance, insightful comments, and continuous support throughout the development of this work. The authors also acknowledge the Moroccan School of Engineering Sciences (EMSI Marrakech) for institutional support and NASA POWER for open agroclimatological data.
+
+\begin{thebibliography}{00}
+
+\bibitem{allen1998fao56}
+Allen RG, Pereira LS, Raes D, Smith M. Crop evapotranspiration: Guidelines for computing crop water requirements. FAO Irrigation and Drainage Paper No. 56. Rome: FAO; 1998.
+
+\bibitem{pereira2015fao}
+Pereira LS, Allen RG, Smith M, Raes D. Crop evapotranspiration estimation with FAO56: Past and future. Agric Water Manag 2015;147:4--20.
+
+\bibitem{navarro2020smart}
+Navarro E, Costa N, Pereira A. A systematic review of IoT solutions for smart farming. Sensors 2020;20(15):4231.
+
+\bibitem{kamienski2019swamp}
+Kamienski C, Soininen J-P, Taumberger M, Dantas R, Toscano A, Cinotti TS, et al. Smart water management platform: IoT-based precision irrigation for agriculture. Sensors 2019;19(2):276.
+
+\bibitem{hochreiter1997lstm}
+Hochreiter S, Schmidhuber J. Long short-term memory. Neural Comput 1997;9(8):1735--80.
+
+\bibitem{bai2018tcn}
+Bai S, Kolter JZ, Koltun V. An empirical evaluation of generic convolutional and recurrent networks for sequence modeling. arXiv preprint arXiv:1803.01271; 2018.
+
+\bibitem{chen2016xgboost}
+Chen T, Guestrin C. XGBoost: A scalable tree boosting system. In: Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining; 2016. p. 785--94. \url{https://doi.org/10.1145/2939672.2939785}.
+
+\bibitem{prokhorenkova2018catboost}
+Prokhorenkova L, Gusev G, Vorobiev A, Dorogush AV, Gulin A. CatBoost: unbiased boosting with categorical features. In: Adv Neural Inf Process Syst; 2018. p. 6638--48.
+
+\bibitem{karpatne2017theory}
+Karpatne A, Atluri G, Faghmous JH, Steinbach M, Banerjee A, Ganguly A, et al. Theory-guided data science: A new paradigm for scientific discovery from data. IEEE Trans Knowl Data Eng 2017;29(10):2318--31.
+
+\bibitem{willard2022integrating}
+Willard J, Jia X, Xu S, Steinbach M, Kumar V. Integrating scientific knowledge with machine learning for engineering and environmental systems. ACM Comput Surv 2022;55(4):1--37.
+
+\bibitem{ferreira2019et0}
+Ferreira LB, da Cunha FF, de Oliveira RA, Fernandes Filho EI. Estimation of reference evapotranspiration in Brazil with limited meteorological data using ANN and SVM--A new approach. J Hydrol 2019;572:556--70.
+
+\bibitem{nasapower}
+NASA Langley Research Center. Prediction Of Worldwide Energy Resources (POWER) Project. \url{https://power.larc.nasa.gov/}; 2024 [Accessed: 30 December 2026].
+
+\end{thebibliography}
+
+\end{document}
