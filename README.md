@@ -1,6 +1,6 @@
 
 
-https://github.com/user-attachments/assets/41b23898-e4c6-4450-80c5-1d95aa706d6a
+
 
 
 
@@ -96,7 +96,7 @@ flowchart LR
 ---
 
 ## 4. Vidéo de démonstration & captures d'écran
-
+https://github.com/user-attachments/assets/41b23898-e4c6-4450-80c5-1d95aa706d6a
 ### Interface Web (Angular 17)
 
 | Tableau de bord (`/dashboard`) | Évolution de la demande (`/dashboard`) |
