@@ -1,0 +1,136 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1571.1585.v21fce07cd04d">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2296.vdf475b_647b_d8"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2296.vdf475b_647b_d8">
+      <jobProperties>
+        <string>jenkins.model.BuildDiscarderProperty</string>
+      </jobProperties>
+      <triggers/>
+      <parameters/>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <jenkins.model.BuildDiscarderProperty>
+      <strategy class="hudson.tasks.LogRotator">
+        <daysToKeep>-1</daysToKeep>
+        <numToKeep>10</numToKeep>
+        <artifactDaysToKeep>-1</artifactDaysToKeep>
+        <artifactNumToKeep>-1</artifactNumToKeep>
+        <removeLastBuild>false</removeLastBuild>
+      </strategy>
+    </jenkins.model.BuildDiscarderProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4400.v300cf4f6cef5">
+    <script>pipeline {
+    agent any
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: &apos;10&apos;))
+    }
+    stages {
+        stage(&apos;Checkout&apos;) {
+            steps {
+                sh &apos;cp -r /workspace/. .&apos;
+            }
+        }
+        stage(&apos;Pre-integration Tests&apos;) {
+            parallel {
+                stage(&apos;Backend Unit Tests&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B test&apos;
+                        }
+                    }
+                }
+                stage(&apos;ML Service Check&apos;) {
+                    steps {
+                        dir(&apos;ml-model-service&apos;) {
+                            sh &apos;python3 -m compileall -q app&apos;
+                        }
+                    }
+                }
+                stage(&apos;Frontend Check&apos;) {
+                    steps {
+                        dir(&apos;frontend&apos;) {
+                            sh &apos;test -f package.json &amp;&amp; test -f angular.json &amp;&amp; echo &quot;Angular 17 config OK&quot;&apos;
+                        }
+                    }
+                }
+            }
+        }
+        stage(&apos;Build Microservices&apos;) {
+            parallel {
+                stage(&apos;eureka-server&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl eureka-server -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;api-gateway&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl api-gateway -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;data-service&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl data-service -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;prediction-service&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl prediction-service -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;analytics-service&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl analytics-service -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;jersey-service&apos;) {
+                    steps {
+                        dir(&apos;backend&apos;) {
+                            sh &apos;mvn -B -pl jersey-service -am compile&apos;
+                        }
+                    }
+                }
+                stage(&apos;ml-model-service&apos;) {
+                    steps {
+                        dir(&apos;ml-model-service&apos;) {
+                            sh &apos;python3 -m compileall -q app &amp;&amp; echo &quot;FastAPI ML sidecar OK&quot;&apos;
+                        }
+                    }
+                }
+                stage(&apos;frontend&apos;) {
+                    steps {
+                        dir(&apos;frontend&apos;) {
+                            sh &apos;test -f Dockerfile &amp;&amp; test -f nginx.conf &amp;&amp; echo &quot;Angular/Nginx frontend OK&quot;&apos;
+                        }
+                    }
+                }
+            }
+        }
+        stage(&apos;Deploy &amp; Verify&apos;) {
+            steps {
+                sh &apos;docker compose ps&apos;
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>

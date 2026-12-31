@@ -16,3 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update \
     && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
+
+# Pre-seed the OliveSmart Pipeline job on first startup
+COPY jobs/OliveSmart/config.xml /usr/share/jenkins/ref/jobs/OliveSmart/config.xml
