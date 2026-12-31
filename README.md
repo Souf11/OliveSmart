@@ -1,3 +1,9 @@
+
+
+https://github.com/user-attachments/assets/41b23898-e4c6-4450-80c5-1d95aa706d6a
+
+
+
 <div align="center">
   <h1>🫒 OliveSmart</h1>
   <p><strong>Plateforme microservices de prédiction du besoin net d'irrigation journalier (mm/j, m³/j, L/arbre/j) par modèles hybrides FAO-56 et Deep Learning</strong></p>
